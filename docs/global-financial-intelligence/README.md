@@ -93,3 +93,11 @@ This is a monitoring and research system. It is not an execution terminal and mu
 ## Definition of done
 
 A feature is not complete merely because a panel renders. It is complete only when its data source, universe, units, timestamps, update cadence, licensing/redistribution constraints, failure behavior, attribution, tests, and UI semantics are documented and verified.
+
+## Phase 1 implementation note
+
+The first visible increment adds a **selected global benchmark overview** to the existing Markets panel. It groups 18 instruments already present in `shared/stocks.json` across the United States, mainland China, Hong Kong, Asia-Pacific, India, Europe, GCC / Middle East, and the Americas ex-US.
+
+The overview reuses the existing MarketService quote path and does not introduce a new quote vendor or a new API. Its benchmark set is requested independently of the user's editable tracked-instrument list, while the tracked list remains separately displayed below it. The panel shows the quote snapshot time when the existing response supplies one and leaves missing benchmark observations visible as unavailable.
+
+This first increment is deliberately **not** described as complete global-exchange coverage, global market breadth, or confirmed capital flows. In particular, the Shanghai Composite is a selected mainland-China benchmark; it is not a substitute for the 883957 all-A-share breadth series.
