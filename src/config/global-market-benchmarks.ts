@@ -21,7 +21,7 @@ export const GLOBAL_MARKET_BENCHMARK_GROUPS = [
 ] as const;
 
 const catalogBySymbol = new Map(
-  stocksConfig.symbols.map((entry) => [entry.symbol, entry]),
+  stocksConfig.symbols.map((entry) => [entry.symbol, entry] as const),
 );
 
 const seenSymbols = new Set<string>();
