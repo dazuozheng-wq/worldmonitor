@@ -28,6 +28,10 @@ import {
   digestEditionsFor,
 } from '@/config';
 import {
+  GLOBAL_MARKET_BENCHMARKS,
+  GLOBAL_MARKET_BENCHMARK_SYMBOL_SET,
+} from '@/config/global-market-benchmarks';
+import {
   FEEDS_META as FEEDS,
   CANONICAL_FEEDS_META as CANONICAL_FEEDS,
   INTEL_SOURCES_META as INTEL_SOURCES,
@@ -3058,12 +3062,20 @@ export class DataLoaderManager implements AppModule {
     } = marketMod;
     try {
       const customEntries = getMarketWatchlistEntries();
-      const effectiveSymbols = resolveEffectiveMarketWatchlist(
+      const watchlistSymbols = resolveEffectiveMarketWatchlist(
         STOCK_CATALOG,
         MARKET_SYMBOLS,
         getCatalogSelection(),
         customEntries,
       ).symbols;
+      const displaySymbols = watchlistSymbols.map((entry) => entry.symbol);
+      // The global overview is independent of the editable watchlist: keep a
+      // small, curated set of major indices in every quote batch, then append
+      // the user's tracked instruments without duplicates.
+      const effectiveSymbols = [
+        ...GLOBAL_MARKET_BENCHMARKS.map(({ symbol, name, display }) => ({ symbol, name, display })),
+        ...watchlistSymbols.filter((entry) => !GLOBAL_MARKET_BENCHMARK_SYMBOL_SET.has(entry.symbol)),
+      ];
 
       // Hydrate markets from bootstrap (same pattern as sectors) — instant data on page load
       const hydratedMarkets = getHydratedData('marketQuotes') as ListMarketQuotesResponse | undefined;
@@ -3095,19 +3107,26 @@ export class DataLoaderManager implements AppModule {
             const parsedAsOf = hydratedMarkets?.asOf ? Date.parse(hydratedMarkets.asOf) : NaN;
             this.ctx.latestMarketsUpdatedAt = Number.isFinite(parsedAsOf) && parsedAsOf > 0 ? parsedAsOf : Date.now();
           }
-          marketsPanel?.renderMarkets(data);
+          marketsPanel?.renderMarkets(data, hydratedMarkets?.rateLimited, hydratedMarkets?.unavailableSymbols, {
+            displaySymbols,
+            asOf: hydratedMarkets?.asOf,
+          });
         }
         stocksResult = {
           data,
           skipped: hydratedMarkets?.finnhubSkipped || undefined,
           rateLimited: hydratedMarkets?.rateLimited || undefined,
+          unavailableSymbols: hydratedMarkets?.unavailableSymbols?.length
+            ? hydratedMarkets.unavailableSymbols
+            : undefined,
+          asOf: hydratedMarkets?.asOf || undefined,
         };
       } else {
         stocksResult = await fetchMultipleStocks(effectiveSymbols, {
           onBatch: (partialStocks) => {
             if (!isCurrent()) return;
             this.ctx.latestMarkets = partialStocks;
-            marketsPanel?.renderMarkets(partialStocks);
+            marketsPanel?.renderMarkets(partialStocks, undefined, undefined, { displaySymbols });
           },
         });
         if (isCurrent()) {
@@ -3115,7 +3134,11 @@ export class DataLoaderManager implements AppModule {
           if (stocksResult.data.some(d => d.price !== null) && stocksResult.observedAt != null) {
             this.ctx.latestMarketsUpdatedAt = stocksResult.observedAt;
           }
-          marketsPanel?.renderMarkets(stocksResult.data, stocksResult.rateLimited, stocksResult.unavailableSymbols);
+          marketsPanel?.renderMarkets(stocksResult.data, stocksResult.rateLimited, stocksResult.unavailableSymbols, {
+            displaySymbols,
+            asOf: stocksResult.asOf
+              ?? (stocksResult.observedAt != null ? new Date(stocksResult.observedAt).toISOString() : undefined),
+          });
         }
       }
 
