@@ -1,0 +1,118 @@
+/* Global financial intelligence — selected cross-market benchmark overview. */
+.global-market-overview {
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.global-market-overview-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.global-market-overview-title {
+  color: var(--text);
+  font-size: calc(var(--fs-sm) * var(--wm-panel-effective-scale, 1));
+  font-weight: var(--fw-strong);
+}
+
+.global-market-overview-asof {
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  text-align: right;
+}
+
+.global-market-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.global-market-region {
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.global-market-region-title {
+  margin-bottom: 3px;
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  font-weight: var(--fw-strong);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.global-market-region .market-item {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.global-market-region .market-item:last-child {
+  border-bottom: none;
+}
+
+.global-market-region .market-item-clickable {
+  margin: 0;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.global-market-region .market-info {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.global-market-region .market-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.global-market-region .market-data {
+  flex-shrink: 0;
+  gap: 5px;
+}
+
+.global-market-region .market-data .mini-sparkline {
+  display: none;
+}
+
+.global-market-region .market-price {
+  font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1));
+}
+
+.global-market-region .market-change {
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+}
+
+.global-market-benchmark-unavailable {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.global-market-overview-note {
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+}
+
+.global-market-watchlist-heading {
+  margin: 8px 0 2px;
+  color: var(--text-dim);
+  font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1));
+  font-weight: var(--fw-strong);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 520px) {
+  .global-market-overview-grid {
+    grid-template-columns: 1fr;
+  }
+}
