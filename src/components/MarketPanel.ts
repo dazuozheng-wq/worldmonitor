@@ -29,6 +29,11 @@ import {
   bindMarketChartActivation,
   getMarketChartRowAttributes,
 } from './market-chart-interactions';
+import {
+  buildGlobalMarketOverviewSections,
+  GLOBAL_MARKET_BENCHMARK_SYMBOL_SET,
+} from '@/config/global-market-benchmarks';
+import './global-market-overview.css';
 
 // Not in the `common` namespace on purpose: `common` ships whole inside the
 // budgeted first-paint shell bundle, and this notice only ever renders after a
@@ -59,6 +64,8 @@ export class MarketPanel extends Panel {
   private _marketsRateLimited = false;
   private _marketsUnavailable: readonly MarketQuoteUnavailable[] = [];
   private _disclosures: ChinaCorporateDisclosureSnapshot | null = null;
+  private _displaySymbols: Set<string> | null = null;
+  private _asOf: string | null = null;
 
   constructor() {
     super({ id: 'markets', title: t('panels.markets'), infoTooltip: t('components.markets.infoTooltip') });
@@ -82,10 +89,13 @@ export class MarketPanel extends Panel {
     data: MarketData[],
     rateLimited?: boolean,
     unavailable?: readonly MarketQuoteUnavailable[],
+    options?: { displaySymbols?: readonly string[]; asOf?: string },
   ): void {
     this._markets = data;
     this._marketsRateLimited = Boolean(rateLimited);
     this._marketsUnavailable = unavailable ?? [];
+    this._displaySymbols = options?.displaySymbols ? new Set(options.displaySymbols) : null;
+    this._asOf = options?.asOf ?? null;
     this._renderMarketsAndDisclosures();
   }
 
@@ -94,10 +104,76 @@ export class MarketPanel extends Panel {
     this._renderMarketsAndDisclosures();
   }
 
+  private _renderGlobalMarketOverview(): string {
+    const sections = buildGlobalMarketOverviewSections(this._markets);
+    const parsedAsOf = this._asOf ? Date.parse(this._asOf) : NaN;
+    const asOfLabel = Number.isFinite(parsedAsOf) && parsedAsOf > 0
+      ? new Date(parsedAsOf).toLocaleString()
+      : 'Selected major indices';
+    const sectionsHtml = sections.map((section) => {
+      const rows = section.benchmarks.map((benchmark) => {
+        const quote = benchmark.quote;
+        const hasChange = typeof quote?.change === 'number' && Number.isFinite(quote.change);
+        const rowAttrs = quote && benchmark.quoteIndex !== null
+          ? getMarketChartRowAttributes(
+            quote as MarketData,
+            benchmark.quoteIndex,
+            t('components.markets.chart.title', { symbol: benchmark.display }),
+          )
+          : ' class="market-item global-market-benchmark-unavailable" aria-disabled="true"';
+        const price = quote?.price != null
+          ? formatQuotePrice(benchmark.symbol, quote.price)
+          : '—';
+        const change = hasChange ? formatChange(quote!.change!) : '—';
+        const changeClass = hasChange ? getChangeClass(quote!.change!) : '';
+        const sparkline = quote && hasChange ? miniSparkline(quote.sparkline, quote.change!) : '';
+        return `
+          <div${rowAttrs}>
+            <div class="market-info">
+              <span class="market-name">${escapeHtml(benchmark.name)}</span>
+              <span class="market-symbol">${escapeHtml(benchmark.display)}</span>
+            </div>
+            <div class="market-data">
+              ${sparkline}
+              <span class="market-price">${escapeHtml(price)}</span>
+              <span class="market-change ${changeClass}">${escapeHtml(change)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      return `
+        <section class="global-market-region" aria-label="${escapeHtml(section.label)}">
+          <div class="global-market-region-title">${escapeHtml(section.label)}</div>
+          ${rows}
+        </section>
+      `;
+    }).join('');
+
+    return `
+      <section class="global-market-overview" aria-label="Global market benchmarks">
+        <div class="global-market-overview-heading">
+          <span class="global-market-overview-title">Global benchmarks</span>
+          <span class="global-market-overview-asof">${escapeHtml(asOfLabel)}</span>
+        </div>
+        <div class="global-market-overview-grid">${sectionsHtml}</div>
+        <div class="global-market-overview-note">Selected major indices only; this is not a full-market breadth measure.</div>
+      </section>
+    `;
+  }
+
   private _renderMarketsAndDisclosures(): void {
     const disclosureHtml = renderChinaCorporateDisclosureSignals(this._disclosures);
-    const marketsHtml = this._markets
-      .map((stock, idx) => {
+    const visibleMarkets = this._markets.filter((stock) =>
+      !GLOBAL_MARKET_BENCHMARK_SYMBOL_SET.has(stock.symbol)
+      && (this._displaySymbols === null || this._displaySymbols.has(stock.symbol)),
+    );
+    const benchmarkHtml = this._markets.length > 0 ? this._renderGlobalMarketOverview() : '';
+    const watchlistHeading = visibleMarkets.length > 0
+      ? '<div class="global-market-watchlist-heading">Tracked instruments</div>'
+      : '';
+    const marketsHtml = benchmarkHtml + watchlistHeading + visibleMarkets
+      .map((stock) => {
+        const idx = this._markets.indexOf(stock);
         const attrs = getMarketChartRowAttributes(
           stock,
           idx,
