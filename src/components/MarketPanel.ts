@@ -33,7 +33,7 @@ import {
   buildGlobalMarketOverviewSections,
   GLOBAL_MARKET_BENCHMARK_SYMBOL_SET,
 } from '@/config/global-market-benchmarks';
-import './global-market-overview.css';
+import '../styles/global-market-overview.css';
 
 // Not in the `common` namespace on purpose: `common` ships whole inside the
 // budgeted first-paint shell bundle, and this notice only ever renders after a
