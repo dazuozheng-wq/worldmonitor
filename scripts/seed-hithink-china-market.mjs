@@ -97,6 +97,7 @@ function failedEndpoint(error) {
   return {
     ok: false,
     errorCode: error?.businessCode ?? error?.httpStatus ?? null,
+    requestId: typeof error?.requestId === 'string' ? error.requestId : '',
     errorMessage: error instanceof Error ? error.message : 'Unknown Hithink API error',
   };
 }
