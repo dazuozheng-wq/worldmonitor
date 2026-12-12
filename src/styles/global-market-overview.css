@@ -150,3 +150,184 @@
     text-align: left;
   }
 }
+
+/* Hithink-backed China A-share short-term sentiment. */
+.china-a-share-sentiment {
+  margin: 12px 0 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.china-a-share-sentiment-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.china-a-share-sentiment-title {
+  color: var(--text);
+  font-size: calc(var(--fs-sm) * var(--wm-panel-effective-scale, 1));
+  font-weight: var(--fw-strong);
+}
+
+.china-a-share-sentiment-subtitle,
+.china-a-share-sentiment-note,
+.china-a-share-sentiment-empty {
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  line-height: 1.5;
+}
+
+.china-a-share-sentiment-status {
+  flex-shrink: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  white-space: nowrap;
+}
+
+.china-a-share-sentiment-status.is-ready {
+  color: var(--text);
+}
+
+.china-a-share-sentiment-status.is-partial,
+.china-a-share-sentiment-status.is-pending {
+  border-style: dashed;
+}
+
+.china-a-share-sentiment-empty {
+  padding: 8px 0 2px;
+}
+
+.china-a-share-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.china-a-share-metric {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.china-a-share-metric > span,
+.china-a-share-metric > small {
+  display: block;
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+}
+
+.china-a-share-metric > strong {
+  display: block;
+  margin: 3px 0;
+  color: var(--text);
+  font-size: calc(var(--fs-md) * var(--wm-panel-effective-scale, 1));
+  font-variant-numeric: tabular-nums;
+}
+
+.china-a-share-sentiment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.china-a-share-sentiment-block {
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.china-a-share-sentiment-block h4 {
+  margin: 0 0 6px;
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  font-weight: var(--fw-strong);
+}
+
+.china-a-share-sentiment-block ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.china-a-share-sentiment-block li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text);
+  font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1));
+}
+
+.china-a-share-sentiment-block li > span {
+  display: grid;
+  min-width: 0;
+}
+
+.china-a-share-sentiment-block li b,
+.china-a-share-sentiment-block li small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.china-a-share-sentiment-block li small,
+.china-a-share-sentiment-block li em,
+.china-a-share-sentiment-block li > small {
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  font-style: normal;
+}
+
+.china-a-share-sentiment-block li strong {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.china-a-share-sentiment-block li.is-empty {
+  color: var(--text-dim);
+}
+
+.china-a-share-sentiment-block p {
+  margin: 6px 0 0;
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  line-height: 1.45;
+}
+
+.china-a-share-sentiment-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 9px;
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  font-variant-numeric: tabular-nums;
+}
+
+.china-a-share-sentiment-note {
+  margin-top: 6px;
+}
+
+@media (max-width: 720px) {
+  .china-a-share-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .china-a-share-sentiment-grid {
+    grid-template-columns: 1fr;
+  }
+}
