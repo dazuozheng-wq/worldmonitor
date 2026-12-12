@@ -64,3 +64,19 @@ Before production use, record provider terms for display, caching, redistributio
 3. Build a venue registry with IANA time zones, regular/auction/extended sessions where applicable, exchange holiday calendars, half-day rules, and DST handling.
 4. Add fixture tests for each supported venue before rendering open/closed badges.
 5. Keep unsupported calendars explicitly unknown; never infer an exchange holiday from another market's calendar.
+
+## China A-share breadth source audit
+
+The repository's existing Market Breadth panel is **S&P 500 breadth**, not China breadth. Its seeder scans TradingView's S&P 500 symbol set and calculates the percentage of constituents above their 20-, 50-, and 200-day moving averages. The RPC is backed by the versioned `market:breadth-history:v1` seed.
+
+The main-branch source audit found no implementation for the user's `883957` all-A-share universe or the Tonghuashun `RISECOUNT` / `FALLCOUNT` fields. The Shanghai Composite quote in the global benchmark list is only one index price; it cannot be used as a substitute for all-A-share advancing/declining counts.
+
+Before implementing the China breadth adapter, the selected upstream must provide and document:
+- exact Shanghai + Shenzhen + Beijing universe and exclusions;
+- advancing, declining, unchanged counts for the same completed session;
+- turnover/amount with a consistent unit and scope, if used;
+- source observation time and publication time;
+- historical daily records suitable for testing the user's 883957 signal;
+- terms permitting the intended display, caching, storage, and redistribution.
+
+The first implementation should be a source adapter and reconciliation tests, not a synthetic calculation from a selected constituent list. Keep the user's 883957 V2 rules in a separate signal module and do not alter its strict conditions or 20-session duplicate filter.
