@@ -135,7 +135,7 @@ function normalizeLadderLevels(data) {
   };
 }
 
-function resolve883957Code(catalogResult) {
+export function resolveHithink883957IndexCode(catalogResult) {
   if (!catalogResult?.ok) {
     return { status: 'catalog-unavailable', thscode: '', name: '' };
   }
@@ -205,7 +205,7 @@ export function buildHithinkChinaMarketSnapshot({ fetchedAt, endpointResults }) 
     ? safeString(statistics.trade_date)
     : shanghaiDateFromTimestamp(sourceTimestamp ? Date.parse(sourceTimestamp) : null);
 
-  const catalog = resolve883957Code(endpointResults.specialIndexCatalog);
+  const catalog = resolveHithink883957IndexCode(endpointResults.specialIndexCatalog);
   const indexQuoteResult = endpointResults.index883957Snapshot;
   const indexQuote = indexQuoteResult?.ok
     ? safeArray(indexQuoteResult.data?.item).find((item) => safeString(item?.thscode).toUpperCase() === catalog.thscode)
