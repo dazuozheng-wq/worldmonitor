@@ -253,8 +253,19 @@ Secrets reach the `worldmonitor` container only. The host-side seeders still rea
 |--------|------|
 | 🟢 No key needed | Earthquakes, weather, natural events, UNHCR displacement, prediction markets, stablecoins, crypto, spending, climate anomalies, submarine cables, BIS data, cyber threats |
 | 🟢 Free signup | FRED, EIA, NASA FIRMS, AISSTREAM, Finnhub, Alpha Vantage, AviationStack, ACLED, OpenRouter, Cloudflare Radar |
+| 🟡 Account/plan-dependent | Hithink Finance API (China A-share sentiment; verify account permissions and usage pricing) |
 | 🟡 Free (limited) | OpenSky (higher rate limits with account) |
 | 🟡 Metered | LLM usage, billed by whichever provider `OPENROUTER_API_KEY` or `LLM_API_URL` points at (a local Ollama or LM Studio endpoint is free) |
+
+**Hithink is opt-in.** The public API repository does not establish a free quota.
+Only after checking your Hithink account's permissions and usage terms, set
+`HITHINK_FINANCE_API_KEY` and `HITHINK_FINANCE_ENABLED=true` in the host-side
+`.env`. The market-backup bundle then refreshes the A-share sentiment feed every
+two hours (about 10–11 API requests per refresh). The key remains server-side;
+it is never sent to browser code.
+
+The official API repository is pinned as a Git submodule. If you cloned without
+submodules, run `git submodule update --init --recursive`.
 
 ## 🌱 Seeding Data
 
