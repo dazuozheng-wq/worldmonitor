@@ -211,10 +211,12 @@ async function fetchHithinkChinaMarket() {
   if (process.env.TUSHARE_TOKEN?.trim()) {
     try {
       const rows = await fetchIndustryFlows(snapshot.marketDate, process.env.TUSHARE_TOKEN.trim());
-      snapshot.capitalFlow = { available: true, note: 'Tushare · 同花顺行业盘后净额（亿元）', rows };
+      snapshot.capitalFlow = { available: true, note: 'Tushare moneyflow_ind_ths · 同花顺行业盘后净额（亿元）', rows };
     } catch {
-      snapshot.capitalFlow.note = 'Tushare 当日行业资金暂不可用，请检查权限或盘后更新。';
+      snapshot.capitalFlow.note = 'Tushare 当日行业资金暂不可用，请检查接口权限或盘后数据更新。';
     }
+  } else {
+    snapshot.capitalFlow.note = '未配置 TUSHARE_TOKEN，行业资金数据暂不可用；Hithink 外部 API 未开放主力资金接口。';
   }
 
   console.log(

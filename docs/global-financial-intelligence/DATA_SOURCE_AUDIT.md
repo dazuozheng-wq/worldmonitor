@@ -139,3 +139,18 @@ price ranking is not yet wired, and no live API Key or authenticated request
 has been tested. The provider's public docs do not establish a free quota.
 Main-force capital-flow endpoints are not externally accessible through this
 API and are not inferred.
+
+
+## Dashboard quality and presentation update
+
+The Markets panel now shows the selected global benchmark set as a responsive regional grid. The curated set contains 26 symbols already present in `shared/stocks.json`; quote gaps remain visible and do not get filled with synthetic values.
+
+The China A-share section exposes endpoint-level state, returned row counts, source timestamps, truncation and provider error codes. It distinguishes:
+- available endpoints;
+- partial or truncated endpoint results;
+- unavailable endpoints;
+- missing/unknown endpoint status.
+
+The 883957 V2 status is visually separated from short-term sentiment statistics. An index quote or a successful Hithink catalogue match alone is not proof that full-market breadth matches 883957. The signal remains unavailable until same-session, same-universe breadth and index history pass the validation contract.
+
+Tushare `moneyflow_ind_ths` rows are identified as provider-reported industry statistics. They are not labelled as exchange-confirmed main-force net buying. If `TUSHARE_TOKEN` is absent or the endpoint fails, the page displays the unavailable reason rather than zeros.

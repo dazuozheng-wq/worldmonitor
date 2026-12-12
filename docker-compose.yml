@@ -27,6 +27,7 @@ services:
         VITE_LIVE_MEDIA_PANELS_ENABLED: "${VITE_LIVE_MEDIA_PANELS_ENABLED:-true}"
         VITE_COUNTRY_OVERRIDES_URL: "${VITE_COUNTRY_OVERRIDES_URL:-}"
         VITE_PMTILES_URL: "${VITE_PMTILES_URL:-}"
+        VITE_QUANTDINGER_URL: "${VITE_QUANTDINGER_URL:-http://127.0.0.1:8888}"
     image: ghcr.io/koala73/worldmonitor-selfhosted:${WM_IMAGE_TAG:-main}
     container_name: worldmonitor
     ports:

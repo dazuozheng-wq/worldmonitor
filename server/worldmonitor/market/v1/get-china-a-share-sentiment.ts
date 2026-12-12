@@ -99,7 +99,7 @@ function emptyUnavailable(): GetChinaAshareSentimentResponse {
     conceptIndexCount: 0,
     capitalFlowAvailable: false,
     industryFlows: [],
-    capitalFlowNote: 'External Hithink API does not expose main-force capital-flow endpoints.',
+    capitalFlowNote: 'Hithink 外部 API 未开放主力资金接口；未取得独立行业资金数据前，不展示或推算主力净流入。',
     sourceName: 'Hithink Finance API',
   };
 }

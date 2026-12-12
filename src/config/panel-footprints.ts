@@ -26,6 +26,7 @@ export const PANEL_NATURAL_FOOTPRINTS: Readonly<Record<string, PanelNaturalFootp
   'media-perspective': { rowSpan: 2 },
   'news-market-correlation': { rowSpan: 2, className: 'panel-wide' },
   'oil-inventories': { rowSpan: 2 },
+  'quant-research': { rowSpan: 2, className: 'panel-wide' },
   'pipeline-status': { rowSpan: 2 },
   'sanctions-pressure': { rowSpan: 2 },
   'security-advisories': { rowSpan: 2 },
