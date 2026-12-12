@@ -145,3 +145,22 @@ endpoints, capital-flow limitations, and the required validation gates.
 No API Key has been tested, no live request has been made, and no backtest
 performance is claimed. The API documentation does not establish a free quota;
 account permissions and pricing/usage terms must be confirmed before production.
+
+### Hithink Financial API — direct A-share source integration
+
+The official Hithink Financial API repository is pinned at
+`integrations/hithink-finance-api`. World Monitor now has a server-side REST
+client, an opt-in two-hour A-share sentiment seeder, a MarketService read RPC,
+and a China A-share sentiment section in the Markets panel. The panel displays
+limit-up/down/break pools, ladder samples, hot stocks, limit-up reason frequency,
+promotion statistics and the exact 883957 mapping state.
+
+Enable only after checking account permissions and usage terms:
+
+- `HITHINK_FINANCE_API_KEY` — server-side secret;
+- `HITHINK_FINANCE_ENABLED=true` — explicit collection opt-in.
+
+The public docs do not establish a free quota. Main-force capital-flow endpoints
+are not available through the external API. The 883957 breadth signal remains
+blocked until the exact index mapping and market-universe counts are reconciled.
+See [the Hithink integration review](HITHINK_FINANCE_API_INTEGRATION.md).
