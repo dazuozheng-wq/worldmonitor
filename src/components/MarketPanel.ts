@@ -7,6 +7,7 @@ import { escapeHtml, unsafeRawHtml } from '@/utils/sanitize';
 import { miniSparkline } from '@/utils/sparkline';
 import { COMMODITIES, SITE_VARIANT } from '@/config';
 import { createWatchlistButton } from './watchlist-modal';
+import { createQuantDingerButton } from '@/services/quantdinger-navigation';
 import {
   renderChinaCorporateDisclosureSignals,
   type ChinaCorporateDisclosureSnapshot,
@@ -73,6 +74,7 @@ export class MarketPanel extends Panel {
   constructor() {
     super({ id: 'markets', title: t('panels.markets'), infoTooltip: t('components.markets.infoTooltip') });
     this.header.appendChild(createWatchlistButton());
+    this.header.appendChild(createQuantDingerButton());
 
     // Delegated once on the persistent content element (each render only swaps
     // innerHTML): click or Enter/Space on a plottable ticker opens its terminal chart.
