@@ -36,6 +36,7 @@ function endpointState(id, result) {
     return {
       id,
       state: 'unavailable',
+      requestId: safeString(result?.requestId),
       sourceTimestamp: '',
       recordCount: 0,
       totalCount: null,
@@ -60,6 +61,7 @@ function endpointState(id, result) {
   return {
     id,
     state: truncated ? 'partial' : 'available',
+    requestId: safeString(result?.requestId),
     sourceTimestamp: timestampIso(data.timestamp),
     recordCount: item.length,
     totalCount,
@@ -121,7 +123,12 @@ function normalizeAbnormalStocks(items) {
 function normalizeLadderLevels(data) {
   const items = safeArray(data?.item);
   const latest = items[0];
-  const boards = latest?.boards && typeof latest.boards === 'object' ? latest.boards : {};
+  // The ladder endpoint returns dated rows. A failed/empty response is
+  // unavailable, not six zero-count board levels.
+  if (!latest || !latest.boards || typeof latest.boards !== 'object') {
+    return { date: '', levels: [] };
+  }
+  const boards = latest.boards;
   const levels = [
     ['2板', 'two_board'],
     ['3板', 'three_board'],
