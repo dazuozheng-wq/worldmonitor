@@ -1,4 +1,4 @@
-const INDEX_883957_PATTERN = /^883957\\.[A-Z]{2,3}$/;
+const INDEX_883957_PATTERN = /^883957\.[A-Z]{2,3}$/;
 
 function safeArray(value) {
   return Array.isArray(value) ? value : [];
@@ -201,7 +201,7 @@ export function buildHithinkChinaMarketSnapshot({ fetchedAt, endpointResults }) 
     ? new Date(Math.max(...timestamps)).toISOString()
     : '';
 
-  const marketDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(safeString(statistics?.trade_date))
+  const marketDate = /^\d{4}-\d{2}-\d{2}$/.test(safeString(statistics?.trade_date))
     ? safeString(statistics.trade_date)
     : shanghaiDateFromTimestamp(sourceTimestamp ? Date.parse(sourceTimestamp) : null);
 
