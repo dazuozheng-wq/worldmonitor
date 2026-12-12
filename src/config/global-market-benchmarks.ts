@@ -13,11 +13,11 @@ export const GLOBAL_MARKET_BENCHMARK_GROUPS = [
   { id: 'us', label: 'United States', symbols: ['^GSPC', '^DJI', '^IXIC'] },
   { id: 'china', label: 'Mainland China', symbols: ['000001.SS'] },
   { id: 'hong-kong', label: 'Hong Kong', symbols: ['^HSI'] },
-  { id: 'asia-pacific', label: 'Asia-Pacific', symbols: ['^N225', '^KS11', '^TWII', '^AXJO'] },
+  { id: 'asia-pacific', label: 'Asia-Pacific', symbols: ['^N225', '^KS11', '^TWII', '^AXJO', '^STI', '^JKSE'] },
   { id: 'india', label: 'India', symbols: ['^NSEI', '^BSESN'] },
-  { id: 'europe', label: 'Europe', symbols: ['^FTSE', '^GDAXI', '^FCHI'] },
-  { id: 'gcc', label: 'GCC / Middle East', symbols: ['^TASI.SR'] },
-  { id: 'americas', label: 'Americas (ex-US)', symbols: ['^GSPTSE', '^BVSP', '^MXX'] },
+  { id: 'europe', label: 'Europe', symbols: ['^FTSE', '^GDAXI', '^FCHI', '^SSMI', '^AEX', '^IBEX', 'FTSEMIB.MI'] },
+  { id: 'gcc', label: 'GCC / Middle East', symbols: ['^TASI.SR', 'DFMGI.AE'] },
+  { id: 'americas', label: 'Americas (ex-US)', symbols: ['^GSPTSE', '^BVSP', '^MXX', '^MERV'] },
 ] as const;
 
 const catalogBySymbol = new Map(
