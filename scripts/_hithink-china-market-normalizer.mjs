@@ -59,7 +59,29 @@ function endpointState(id, result) {
     };
   }
 
-  const data = result.data && typeof result.data === 'object' ? result.data : {};
+  const data = result.data && typeof result.data === 'object' && !Array.isArray(result.data)
+    ? result.data
+    : null;
+  const invalidMessage = !data
+    ? 'Successful endpoint response has no object data payload'
+    : id === 'limitUpStatistics'
+      ? (shanghaiTradeDateToEpochMs(data.trade_date) === null
+        ? 'Statistics response has no valid trade_date'
+        : '')
+      : (!Array.isArray(data.item) ? 'Endpoint response has no item array' : '');
+  if (invalidMessage) {
+    return {
+      id,
+      state: 'unavailable',
+      requestId: safeString(result?.requestId),
+      sourceTimestamp: '',
+      recordCount: 0,
+      totalCount: null,
+      truncated: false,
+      errorCode: null,
+      errorMessage: invalidMessage,
+    };
+  }
   const item = safeArray(data.item);
   const pagination = data.pagination && typeof data.pagination === 'object'
     ? data.pagination
@@ -163,7 +185,10 @@ export function resolveHithink883957IndexCode(catalogResult) {
   if (!catalogResult?.ok) {
     return { status: 'catalog-unavailable', thscode: '', name: '' };
   }
-  const matches = safeArray(catalogResult.data?.item).filter((item) => {
+  if (!Array.isArray(catalogResult.data?.item)) {
+    return { status: 'catalog-unavailable', thscode: '', name: '' };
+  }
+  const matches = catalogResult.data.item.filter((item) => {
     const thscode = safeString(item?.thscode).toUpperCase();
     return INDEX_883957_PATTERN.test(thscode);
   });
@@ -210,7 +235,10 @@ export function buildHithinkChinaMarketSnapshot({ fetchedAt, endpointResults }) 
   const limitDownData = endpointResults.limitDownPool?.ok ? endpointResults.limitDownPool.data : null;
   const limitBreakData = endpointResults.limitBreakPool?.ok ? endpointResults.limitBreakPool.data : null;
   const ladderData = endpointResults.limitUpLadder?.ok ? endpointResults.limitUpLadder.data : null;
-  const statistics = endpointResults.limitUpStatistics?.ok ? endpointResults.limitUpStatistics.data : null;
+  const statistics = endpointResults.limitUpStatistics?.ok
+    && shanghaiTradeDateToEpochMs(endpointResults.limitUpStatistics.data?.trade_date) !== null
+    ? endpointResults.limitUpStatistics.data
+    : null;
   const hotListData = endpointResults.hotStockList?.ok ? endpointResults.hotStockList.data : null;
   const abnormalData = endpointResults.abnormalMonitorList?.ok ? endpointResults.abnormalMonitorList.data : null;
 
