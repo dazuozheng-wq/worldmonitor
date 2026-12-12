@@ -3057,7 +3057,7 @@ export class DataLoaderManager implements AppModule {
       return;
     }
     const {
-      fetchMultipleStocks, fetchCommodityQuotes, fetchPhysicalDivergence, fetchPhysicalPremiums, fetchSectors, warmCommodityCache, warmSectorCache,
+      fetchMultipleStocks, fetchCommodityQuotes, fetchPhysicalDivergence, fetchPhysicalPremiums, fetchSectors, fetchChinaAshareSentiment, warmCommodityCache, warmSectorCache,
       fetchCrypto, getLastCryptoUpdatedAt, fetchCryptoSectors, fetchDefiTokens, fetchAiTokens, fetchOtherTokens,
     } = marketMod;
     try {
@@ -3086,6 +3086,15 @@ export class DataLoaderManager implements AppModule {
       if (hydratedDisclosures !== undefined) {
         marketsPanel?.renderDisclosures(hydratedDisclosures);
       }
+
+      // Hithink's A-share sentiment is served from the server-side seed cache;
+      // the API Key never reaches the browser. Load it independently so a slow
+      // China feed cannot delay global benchmark quotes.
+      void fetchChinaAshareSentiment().then((snapshot) => {
+        if (isCurrent()) marketsPanel?.renderChinaAshareSentiment(snapshot);
+      }).catch((error: unknown) => {
+        console.warn('[Hithink] China A-share sentiment unavailable:', error);
+      });
 
       const selectedHydratedQuotes = selectCompleteHydratedMarketQuotes(
         effectiveSymbols,
