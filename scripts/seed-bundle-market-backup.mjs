@@ -14,8 +14,6 @@ await runBundle('market-backup', [
   // this member reaches the exchanges directly or through the proxy, never
   // through the edge hop.
   { label: 'China-Stock-Connect', script: 'seed-china-stock-connect.mjs', seedMetaKey: 'market:china-stock-connect', canonicalKey: 'market:china:stock-connect:v1', intervalMs: 60 * MIN, timeoutMs: 200_000 },
-  // Optional official Hithink source. The member is a no-op until the server-side key and enable flag are configured.
-  { label: 'Hithink-China-Market', script: 'seed-hithink-china-market.mjs', seedMetaKey: 'market:china-a-share-hithink', canonicalKey: 'market:china-a-share:hithink:v1', intervalMs: 30 * MIN, timeoutMs: 120_000 },
   // Hithink is account-keyed and may be metered. Require an explicit opt-in;
   // first-page snapshots are capped at 200 rows and refresh every two hours.
   { label: 'Hithink-China-Ashare', script: 'seed-hithink-china-market.mjs', seedMetaKey: 'market:china-a-share-hithink', canonicalKey: 'market:china-a-share:hithink:v1', intervalMs: 120 * MIN, timeoutMs: 120_000, requiredEnv: ['HITHINK_FINANCE_API_KEY', 'HITHINK_FINANCE_ENABLED'] },
