@@ -7,12 +7,13 @@ const registry = JSON.parse(
 );
 
 describe('Hithink Finance API bundle integration', () => {
-  it('schedules the official Hithink China market seeder every 30 minutes', () => {
+  it('schedules the official Hithink China market seeder every two hours', () => {
     assert.match(
       bundle,
-      /label: 'Hithink-China-Market',[^\n]*script: 'seed-hithink-china-market\.mjs'[^\n]*intervalMs: 30 \* MIN/,
+      /label: 'Hithink-China-Ashare',[^\n]*script: 'seed-hithink-china-market\.mjs'[^\n]*intervalMs: 120 \* MIN/,
     );
     assert.match(bundle, /canonicalKey: 'market:china-a-share:hithink:v1'/);
+    assert.match(bundle, /requiredEnv: \['HITHINK_FINANCE_API_KEY', 'HITHINK_FINANCE_ENABLED'\]/);
   });
 
   it('tracks the complete Hithink seeder dependency closure in Railway watch paths', () => {
