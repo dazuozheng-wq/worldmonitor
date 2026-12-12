@@ -96,11 +96,11 @@ A feature is not complete merely because a panel renders. It is complete only wh
 
 ## Phase 1 implementation note
 
-The first visible increment adds a **selected global benchmark overview** to the existing Markets panel. It groups 25 instruments already present in `shared/stocks.json` across the United States, mainland China, Hong Kong, Asia-Pacific, India, Europe, GCC / Middle East, and the Americas ex-US.
+The first visible increment adds a **selected global benchmark overview** to the existing Markets panel. It groups 26 instruments already present in `shared/stocks.json` across the United States, mainland China, Hong Kong, Asia-Pacific, India, Europe, GCC / Middle East, and the Americas ex-US.
 
 The overview reuses the existing MarketService quote path and does not introduce a new quote vendor or a new API. Its benchmark set is requested independently of the user's editable tracked-instrument list, while the tracked list remains separately displayed below it. The panel shows the quote snapshot time when the existing response supplies one and leaves missing benchmark observations visible as unavailable.
 
-This first increment uses 25 selected benchmarks from the existing stock catalogue. It is deliberately **not** described as complete global-exchange coverage, global market breadth, or confirmed capital flows. In particular, the Shanghai Composite is a selected mainland-China benchmark; it is not a substitute for the 883957 all-A-share breadth series.
+This first increment uses 26 selected benchmarks from the existing stock catalogue. It is deliberately **not** described as complete global-exchange coverage, global market breadth, or confirmed capital flows. In particular, the Shanghai Composite is a selected mainland-China benchmark; it is not a substitute for the 883957 all-A-share breadth series.
 
 ## Phase 2 implementation note — snapshot quality visibility
 
