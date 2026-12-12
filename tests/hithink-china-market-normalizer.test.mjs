@@ -213,6 +213,29 @@ describe('Hithink China A-share market normalizer', () => {
     assert.equal(snapshot.capitalFlow.available, false);
   });
 
+  it('does not count malformed success payloads as available endpoints', () => {
+    const results = baseResults();
+    results.limitUpStatistics = {
+      ok: true,
+      data: { timestamp: stamp, seal_rate: 0.72 },
+    };
+    results.specialIndexCatalog = {
+      ok: true,
+      data: { timestamp: stamp },
+    };
+
+    const snapshot = buildHithinkChinaMarketSnapshot({
+      fetchedAt: '2026-12-11T07:01:00.000Z',
+      endpointResults: results,
+    });
+
+    assert.equal(snapshot.marketDate, '');
+    assert.equal(snapshot.summary.sealRate, null);
+    assert.equal(snapshot.endpoints.find((entry) => entry.id === 'limitUpStatistics')?.state, 'unavailable');
+    assert.equal(snapshot.endpoints.find((entry) => entry.id === 'specialIndexCatalog')?.state, 'unavailable');
+    assert.equal(resolveHithink883957IndexCode(results.specialIndexCatalog).status, 'catalog-unavailable');
+  });
+
   it('does not infer the market date from catalog or hot-list timestamps when statistics are unavailable', () => {
     const results = baseResults();
     results.limitUpStatistics = {
