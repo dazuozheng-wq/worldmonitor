@@ -122,14 +122,17 @@ export async function fetchHithinkApi(path, params = {}, options = {}) {
 
   const requestId = typeof envelope.request_id === 'string' ? envelope.request_id : '';
   if (envelope.code !== 0) {
+    // The official REST contract classifies 4001 as rate limiting and 5001–
+    // 5003 as transient service/upstream failures. Those codes must reach the
+    // bounded withRetry backoff; authentication, permission and parameter
+    // errors remain non-retryable.
+    const retryableBusinessCode = [4001, 5001, 5002, 5003].includes(envelope.code);
     throw new HithinkFinanceApiError(
       `Hithink Finance API business error code ${envelope.code}`,
       {
         businessCode: envelope.code,
         requestId,
-        // Business codes describe permissions or request semantics. Retrying
-        // the same call cannot enable a missing capability or fix bad params.
-        nonRetryable: true,
+        nonRetryable: !retryableBusinessCode,
       },
     );
   }
