@@ -144,6 +144,13 @@ export async function fetchHithinkApi(path, params = {}, options = {}) {
       nonRetryable: false,
     });
   }
+  if (!envelope.data || typeof envelope.data !== 'object' || Array.isArray(envelope.data)) {
+    throw new HithinkFinanceApiError('Hithink Finance API success response has an invalid data payload', {
+      httpStatus: response.status,
+      requestId,
+      nonRetryable: false,
+    });
+  }
 
   return {
     data: envelope.data,
