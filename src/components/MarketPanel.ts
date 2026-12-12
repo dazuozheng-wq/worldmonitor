@@ -121,7 +121,7 @@ export class MarketPanel extends Panel {
         total: snapshot.totalCount,
       });
     const ageLabel = snapshot.ageMs === null
-      ? t('components.globalMarket.snapshotTimeUnavailable', { defaultValue: 'Snapshot time unavailable' })
+      ? t('components.globalMarket.snapshotTimeUnavailable', { defaultValue: 'Batch time unavailable' })
       : snapshot.ageMs < 60_000
         ? t('components.panelFreshness.time.justNow', { defaultValue: 'just now' })
         : snapshot.ageMs < 3_600_000
@@ -141,9 +141,9 @@ export class MarketPanel extends Panel {
     const updatedLabel = snapshot.ageMs === null
       ? ageLabel
       : snapshot.ageMs < 60_000
-        ? ageLabel
+        ? t('components.globalMarket.snapshotJustUpdated', { defaultValue: 'Batch updated just now' })
         : t('components.globalMarket.snapshotUpdated', {
-          defaultValue: 'Updated {{age}} ago',
+          defaultValue: 'Batch updated {{age}} ago',
           age: ageLabel,
         });
     const exactSnapshotTime = snapshot.asOfMs === null
