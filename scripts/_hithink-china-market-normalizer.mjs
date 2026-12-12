@@ -31,6 +31,19 @@ function shanghaiDateFromTimestamp(value) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
+/**
+ * Convert an API trade_date (YYYY-MM-DD) to its Asia/Shanghai midnight
+ * millisecond timestamp, as required by the A-share pool endpoints.
+ * Invalid calendar dates return null rather than being normalized forward.
+ */
+export function shanghaiTradeDateToEpochMs(value) {
+  const date = safeString(value);
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return null;
+  const timestamp = Date.parse(`${date}T00:00:00+08:00`);
+  if (!Number.isFinite(timestamp) || shanghaiDateFromTimestamp(timestamp) !== date) return null;
+  return timestamp;
+}
+
 function endpointState(id, result) {
   if (!result?.ok) {
     return {
