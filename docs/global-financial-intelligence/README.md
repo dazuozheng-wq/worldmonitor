@@ -116,3 +116,32 @@ The existing quote seeder stores per-symbol `priceAt` for supported provider obs
 ## China breadth integration checkpoint
 
 The existing Market Breadth panel is specifically S&P 500 breadth (% of S&P 500 constituents above their 20/50/200-day moving averages). It is not an all-A-share breadth feed. The China workstream must first connect a source that explicitly covers Shanghai, Shenzhen, and Beijing shares with advancing/declining/unchanged counts for one matching session. The Shanghai Composite quote is not a substitute. The user's 883957 V2 signal remains a separate, unchanged rule set until that source is validated.
+
+## China A-share implementation checkpoint — signal engine and Hithink source
+
+The strict daily 883957 V2 signal calculation is now isolated in
+`src/services/china-a-share-ice-point-signal.ts`. It preserves the existing
+3-day breadth average, 3-day signal average, 15-session extreme-ice condition,
+breadth crossover, index-above-rising-MA5 confirmation, and 20-session duplicate
+filter. Invalid source rows reset rolling windows rather than allowing a false
+cross over a data gap.
+
+A source-specific normalizer has also been added for the official Hithink
+full-market A-share snapshot endpoint. It requires complete pagination,
+contiguous offsets, consistent universe totals, unique SH/SZ/BJ codes and
+bounded page timestamp skew. Missing prices remain visible and are excluded
+from directional counts.
+
+The normalizer deliberately returns `universeVerified=false` and
+`indexClose=null`. A full page walk is not proof that the API's security
+universe and exclusions match index 883957, and the exact 883957 thscode has
+not yet been confirmed in the official index catalogue. The signal engine
+therefore cannot emit a production signal from this candidate feed.
+
+See [Hithink Finance API integration review](HITHINK_FINANCE_API_INTEGRATION.md)
+for authentication, data coverage, historical dumps, short-term sentiment
+endpoints, capital-flow limitations, and the required validation gates.
+
+No API Key has been tested, no live request has been made, and no backtest
+performance is claimed. The API documentation does not establish a free quota;
+account permissions and pricing/usage terms must be confirmed before production.
