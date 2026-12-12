@@ -19,7 +19,7 @@ describe('global market benchmark catalogue', () => {
     assert.ok(symbols.includes('^STI'), 'Southeast Asia coverage is represented');
     assert.ok(symbols.includes('^SSMI'), 'additional European coverage is represented');
     assert.ok(symbols.includes('^MERV'), 'South America coverage is represented');
-    assert.equal(symbols.length, 25, 'the selected global benchmark set should contain 25 instruments');
+    assert.equal(symbols.length, 26, 'the selected global benchmark set should contain 26 instruments');
   });
 
   it('keeps every configured region group represented in the overview', () => {
