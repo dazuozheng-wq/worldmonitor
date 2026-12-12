@@ -329,7 +329,7 @@ export function buildHithinkChinaMarketSnapshot({ fetchedAt, endpointResults }) 
     },
     capitalFlow: {
       available: false,
-      note: 'The published external Hithink API does not expose its main-force capital-flow endpoints. No capital-flow value is inferred.',
+      note: 'Hithink 外部 API 未开放主力资金接口；未配置 Tushare 行业资金数据前，不展示资金净额，也不会推算主力净流入。',
     },
   };
 }
