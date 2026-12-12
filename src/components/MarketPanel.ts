@@ -183,9 +183,24 @@ export class MarketPanel extends Panel {
     const boardStats = snapshot.pageBoards.slice(0, 5).map((item) => `
       <li><span>${escapeHtml(item.boardLevel)}</span><strong>${number(item.stockCount)}</strong><small>${percent(item.promotionRate)}</small></li>
     `).join('');
-    const reasonNote = snapshot.endpointStates.find((item) => item.id === 'limitUpPool')?.truncated
-      ? `涨停原因仅基于已获取的 ${number(snapshot.limitUpSampleCount)} 条样本，列表还有后续页。`
-      : `涨停原因样本 ${number(snapshot.limitUpSampleCount)} 条。`;
+    const endpointAvailable = (id: string): boolean => {
+      const state = snapshot.endpointStates.find((item) => item.id === id)?.state;
+      return state === 'available' || state === 'partial';
+    };
+    const reasonNote = !endpointAvailable('limitUpPool')
+      ? '涨停池数据暂不可用。'
+      : snapshot.endpointStates.find((item) => item.id === 'limitUpPool')?.truncated
+        ? `涨停原因仅基于已获取的 ${number(snapshot.limitUpSampleCount)} 条样本，列表还有后续页。`
+        : `涨停原因样本 ${number(snapshot.limitUpSampleCount)} 条。`;
+    const abnormalCount = endpointAvailable('abnormalMonitorList')
+      ? number(snapshot.abnormalStocks.length)
+      : '—';
+    const industryIndexCount = endpointAvailable('industryIndexCatalog')
+      ? number(snapshot.industryIndexCount)
+      : '—';
+    const conceptIndexCount = endpointAvailable('conceptIndexCatalog')
+      ? number(snapshot.conceptIndexCount)
+      : '—';
 
     return `
       <section class="china-a-share-sentiment">
@@ -229,8 +244,8 @@ export class MarketPanel extends Panel {
         </div>
         <div class="china-a-share-sentiment-footer">
           <span>883957：${escapeHtml(indexStatus)}</span>
-          <span>异动监控：${number(snapshot.abnormalStocks.length)} 条</span>
-          <span>板块目录：行业 ${number(snapshot.industryIndexCount)} · 概念 ${number(snapshot.conceptIndexCount)}</span>
+          <span>异动监控：${abnormalCount} 条</span>
+          <span>板块目录：行业 ${industryIndexCount} · 概念 ${conceptIndexCount}</span>
           <span>源数据时间：${escapeHtml(exactTime)}</span>
         </div>
         <div class="china-a-share-sentiment-note">主力资金净流入接口未向外部 API 开放；本面板不推算资金流。涨停原因频次只是题材线索，不等同于已确认的持续主线。</div>
