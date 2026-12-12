@@ -17,6 +17,7 @@ import {
   type UnavailableSymbolGroup,
 } from './market-panel-content';
 import type {
+  GetChinaAshareSentimentResponse,
   MarketQuoteUnavailable,
   MarketQuoteUnavailableReason,
 } from '@/generated/client/worldmonitor/market/v1/service_client';
@@ -65,6 +66,7 @@ export class MarketPanel extends Panel {
   private _marketsRateLimited = false;
   private _marketsUnavailable: readonly MarketQuoteUnavailable[] = [];
   private _disclosures: ChinaCorporateDisclosureSnapshot | null = null;
+  private _chinaAshareSentiment: GetChinaAshareSentimentResponse | null = null;
   private _displaySymbols: Set<string> | null = null;
   private _asOf: string | null = null;
 
@@ -103,6 +105,137 @@ export class MarketPanel extends Panel {
   public renderDisclosures(snapshot: ChinaCorporateDisclosureSnapshot | null | undefined): void {
     this._disclosures = snapshot ?? null;
     this._renderMarketsAndDisclosures();
+  }
+
+  public renderChinaAshareSentiment(snapshot: GetChinaAshareSentimentResponse | null | undefined): void {
+    this._chinaAshareSentiment = snapshot ?? null;
+    this._renderMarketsAndDisclosures();
+  }
+
+  private _renderChinaAshareSentiment(): string {
+    const snapshot = this._chinaAshareSentiment;
+    if (!snapshot) return '';
+
+    const title = t('components.chinaAshareSentiment.title', { defaultValue: '中国 A 股短线情绪' });
+    if (!snapshot.available) {
+      return `
+        <section class="china-a-share-sentiment china-a-share-sentiment-unavailable">
+          <div class="china-a-share-sentiment-header">
+            <div>
+              <div class="china-a-share-sentiment-title">${escapeHtml(title)}</div>
+              <div class="china-a-share-sentiment-subtitle">Hithink Finance API</div>
+            </div>
+            <span class="china-a-share-sentiment-status is-pending">待连接</span>
+          </div>
+          <div class="china-a-share-sentiment-empty">尚未取得同花顺金融 API 的有效数据。配置服务器端 API Key 并启用采集后，这里会显示涨跌停、连板梯队、热股和异动监控。</div>
+        </section>
+      `;
+    }
+
+    const number = (value?: number): string => (
+      typeof value === 'number' && Number.isFinite(value)
+        ? new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 }).format(value)
+        : '—'
+    );
+    const percent = (value?: number): string => (
+      typeof value === 'number' && Number.isFinite(value)
+        ? `${(value * 100).toFixed(1)}%`
+        : '—'
+    );
+    const marketDate = snapshot.marketDate || '交易日待核验';
+    const coverage = `${snapshot.availableEndpointCount + snapshot.partialEndpointCount}/${snapshot.totalEndpointCount} 数据接口`;
+    const stateLabel = snapshot.partial ? '部分数据' : '数据完整';
+    const indexStatus = snapshot.index883957Available
+      ? `${snapshot.index883957Code} ${number(snapshot.index883957Price)} ${formatChange(snapshot.index883957ChangePct ?? 0)}`
+      : snapshot.index883957Status === 'not-found'
+        ? '883957 未在官方指数目录中找到'
+        : snapshot.index883957Status === 'snapshot-unavailable'
+          ? '883957 行情暂不可用'
+          : '883957 映射待核验';
+    const exactTime = snapshot.sourceTimestamp
+      ? new Date(snapshot.sourceTimestamp).toLocaleString()
+      : '时间戳缺失';
+    const metric = (label: string, value: string, hint = '') => `
+      <div class="china-a-share-metric">
+        <span>${escapeHtml(label)}</span>
+        <strong>${escapeHtml(value)}</strong>
+        ${hint ? `<small>${escapeHtml(hint)}</small>` : ''}
+      </div>
+    `;
+    const reasons = snapshot.limitUpReasons.slice(0, 6).map((item) => `
+      <li><span>${escapeHtml(item.reason)}</span><strong>${number(item.count)}</strong></li>
+    `).join('');
+    const hotStocks = snapshot.hotStocks.slice(0, 6).map((item) => `
+      <li>
+        <span><b>${item.rank ? `#${number(item.rank)} ` : ''}${escapeHtml(item.name || item.thscode)}</b><small>${escapeHtml(item.thscode)}</small></span>
+        <em class="${item.rankTrend === 'up' ? 'is-up' : item.rankTrend === 'down' ? 'is-down' : ''}">${escapeHtml(item.rankTrend || '—')}</em>
+      </li>
+    `).join('');
+    const ladder = snapshot.ladderLevels.map((item) => `
+      <li><span>${escapeHtml(item.label)}</span><strong>${number(item.count)}</strong></li>
+    `).join('');
+    const topLimitUps = snapshot.limitUpStocks.slice(0, 5).map((item) => `
+      <li>
+        <span><b>${escapeHtml(item.name || item.thscode)}</b><small>${escapeHtml(item.continueDayText || item.thscode)}</small></span>
+        <em>${escapeHtml(item.limitUpReason || '原因未提供')}</em>
+      </li>
+    `).join('');
+    const boardStats = snapshot.pageBoards.slice(0, 5).map((item) => `
+      <li><span>${escapeHtml(item.boardLevel)}</span><strong>${number(item.stockCount)}</strong><small>${percent(item.promotionRate)}</small></li>
+    `).join('');
+    const reasonNote = snapshot.endpointStates.find((item) => item.id === 'limitUpPool')?.truncated
+      ? `涨停原因仅基于已获取的 ${number(snapshot.limitUpSampleCount)} 条样本，列表还有后续页。`
+      : `涨停原因样本 ${number(snapshot.limitUpSampleCount)} 条。`;
+
+    return `
+      <section class="china-a-share-sentiment">
+        <div class="china-a-share-sentiment-header">
+          <div>
+            <div class="china-a-share-sentiment-title">${escapeHtml(title)}</div>
+            <div class="china-a-share-sentiment-subtitle">${escapeHtml(marketDate)} · Hithink Finance API · ${escapeHtml(coverage)}</div>
+          </div>
+          <span class="china-a-share-sentiment-status ${snapshot.partial ? 'is-partial' : 'is-ready'}">${stateLabel}</span>
+        </div>
+        <div class="china-a-share-metrics">
+          ${metric('涨停池', number(snapshot.limitUpPoolTotal))}
+          ${metric('跌停池', number(snapshot.limitDownPoolTotal))}
+          ${metric('炸板池', number(snapshot.limitBreakPoolTotal))}
+          ${metric('实际封板家数', number(snapshot.sealedStockCount))}
+          ${metric('封板率', percent(snapshot.sealRate), `打开 ${number(snapshot.openStockCount)} · 触板 ${number(snapshot.touchedLimitUpStockCount)}`)}
+        </div>
+        <div class="china-a-share-sentiment-grid">
+          <div class="china-a-share-sentiment-block">
+            <h4>涨停原因热度（样本）</h4>
+            <ul>${reasons || '<li class="is-empty">暂无原因数据</li>'}</ul>
+            <p>${escapeHtml(reasonNote)}</p>
+          </div>
+          <div class="china-a-share-sentiment-block">
+            <h4>热股榜</h4>
+            <ul>${hotStocks || '<li class="is-empty">暂无热股数据</li>'}</ul>
+          </div>
+          <div class="china-a-share-sentiment-block">
+            <h4>连板梯队（展示样本）</h4>
+            <ul>${ladder || '<li class="is-empty">暂无连板数据</li>'}</ul>
+            <p>各板位最多展示 4 只，不代表全量连板家数。</p>
+          </div>
+          <div class="china-a-share-sentiment-block">
+            <h4>涨停股票样本</h4>
+            <ul>${topLimitUps || '<li class="is-empty">暂无涨停股票</li>'}</ul>
+          </div>
+          <div class="china-a-share-sentiment-block">
+            <h4>晋级率统计</h4>
+            <ul>${boardStats || '<li class="is-empty">暂无晋级率数据</li>'}</ul>
+          </div>
+        </div>
+        <div class="china-a-share-sentiment-footer">
+          <span>883957：${escapeHtml(indexStatus)}</span>
+          <span>异动监控：${number(snapshot.abnormalStocks.length)} 条</span>
+          <span>板块目录：行业 ${number(snapshot.industryIndexCount)} · 概念 ${number(snapshot.conceptIndexCount)}</span>
+          <span>源数据时间：${escapeHtml(exactTime)}</span>
+        </div>
+        <div class="china-a-share-sentiment-note">主力资金净流入接口未向外部 API 开放；本面板不推算资金流。涨停原因频次只是题材线索，不等同于已确认的持续主线。</div>
+      </section>
+    `;
   }
 
   private _renderGlobalMarketOverview(): string {
@@ -210,10 +343,11 @@ export class MarketPanel extends Panel {
       && (this._displaySymbols === null || this._displaySymbols.has(stock.symbol)),
     );
     const benchmarkHtml = this._markets.length > 0 ? this._renderGlobalMarketOverview() : '';
+    const chinaAshareHtml = this._renderChinaAshareSentiment();
     const watchlistHeading = visibleMarkets.length > 0
       ? '<div class="global-market-watchlist-heading">Tracked instruments</div>'
       : '';
-    const marketsHtml = benchmarkHtml + watchlistHeading + visibleMarkets
+    const marketsHtml = benchmarkHtml + chinaAshareHtml + watchlistHeading + visibleMarkets
       .map((stock) => {
         const idx = this._markets.indexOf(stock);
         const attrs = getMarketChartRowAttributes(
@@ -237,7 +371,7 @@ export class MarketPanel extends Panel {
       })
       .join('');
     const content = composeMarketPanelContent({
-      hasMarkets: this._markets.length > 0,
+      hasMarkets: this._markets.length > 0 || this._chinaAshareSentiment !== null,
       marketsHtml,
       disclosureHtml,
       unavailableMessage: this._marketsRateLimited
@@ -252,7 +386,7 @@ export class MarketPanel extends Panel {
     this.setSafeContent(unsafeRawHtml(
       content.html,
       'legacy Panel.setContent() migration',
-    ), this._markets.length > 0 ? () => this.reportDataPainted() : undefined);
+    ), this._markets.length > 0 || this._chinaAshareSentiment?.available ? () => this.reportDataPainted() : undefined);
   }
 }
 
