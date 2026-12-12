@@ -225,6 +225,26 @@ describe('Hithink China A-share market normalizer', () => {
     assert.equal(snapshot.index883957.status, 'not-found');
   });
 
+  it('does not turn an unavailable ladder endpoint into six zero counts', () => {
+    const results = baseResults();
+    results.limitUpLadder = {
+      ok: false,
+      errorCode: 2003,
+      requestId: 'ladder-permission-1',
+      errorMessage: 'permission denied',
+    };
+    results.limitUpPool.requestId = 'limit-up-request-1';
+
+    const snapshot = buildHithinkChinaMarketSnapshot({
+      fetchedAt: '2026-12-11T07:01:00.000Z',
+      endpointResults: results,
+    });
+
+    assert.deepEqual(snapshot.summary.ladderLevels, []);
+    assert.equal(snapshot.endpoints.find((entry) => entry.id === 'limitUpLadder')?.requestId, 'ladder-permission-1');
+    assert.equal(snapshot.endpoints.find((entry) => entry.id === 'limitUpPool')?.requestId, 'limit-up-request-1');
+  });
+
   it('preserves unavailable endpoints and their missing values', () => {
     const results = baseResults();
     results.limitDownPool = {
