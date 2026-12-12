@@ -7,6 +7,7 @@ import {
   type HithinkAshareQuote,
   type HithinkAshareSnapshotPage,
 } from '../src/services/china-a-share-market-snapshot.ts';
+import { validateChinaAshareDailySnapshot } from '../src/services/china-a-share-ice-point-signal.ts';
 
 function page(
   offset: number,
@@ -56,6 +57,7 @@ describe('Hithink full-market A-share snapshot aggregation', () => {
     assert.equal(result.sessionComplete, true);
     assert.equal(result.universeVerified, false);
     assert.equal(result.indexClose, null);
+    assert.equal(validateChinaAshareDailySnapshot(result).valid, false);
   });
 
   it('keeps missing prices visible and excludes them from directional counts', () => {
