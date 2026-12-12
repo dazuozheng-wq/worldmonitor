@@ -38,7 +38,7 @@ function shanghaiDateFromTimestamp(value) {
  */
 export function shanghaiTradeDateToEpochMs(value) {
   const date = safeString(value);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   const timestamp = Date.parse(`${date}T00:00:00+08:00`);
   if (!Number.isFinite(timestamp) || shanghaiDateFromTimestamp(timestamp) !== date) return null;
   return timestamp;
