@@ -83,6 +83,25 @@ describe('Hithink Finance REST client', () => {
     );
   });
 
+  it('keeps documented rate-limit and transient upstream business codes retryable', async () => {
+    for (const code of [4001, 5001, 5002, 5003]) {
+      await assert.rejects(
+        () => fetchHithinkApi('/api/a-share/prices/snapshot', {}, {
+          apiKey: 'test-secret-key',
+          fetchImpl: async () => response({
+            code,
+            message: 'temporary provider failure',
+            request_id: `retry-${code}`,
+            data: null,
+          }),
+        }),
+        (error) => error.businessCode === code
+          && error.requestId === `retry-${code}`
+          && error.nonRetryable === false,
+      );
+    }
+  });
+
   it('preserves retry-after hints for HTTP rate limiting', async () => {
     await assert.rejects(
       () => fetchHithinkApi('/api/a-share/prices/snapshot', {}, {
