@@ -130,7 +130,7 @@ Implemented in this branch:
   displays A-share short-term sentiment, ladder samples, hot stocks, limit-up
   reason frequency, promotion statistics and 883957 mapping status;
 - the seeder is registered in `scripts/seed-bundle-market-backup.mjs` as a
-  30-minute member, and its exact runtime dependency closure is included in
+  two-hour member, and its exact runtime dependency closure is included in
   `scripts/railway-services.json`; the existing Railway bundle service is reused
   rather than creating another service;
 - refresh remains opt-in: the script makes no upstream calls until both
@@ -142,8 +142,8 @@ Implemented in this branch:
 
 Not yet implemented or verified:
 
-- no Hithink API Key has been supplied or tested, so the scheduled member
-  will safely skip and the panel will remain not connected until the server
+- no Hithink API Key has been supplied or tested, so the Hithink member
+  remains gated and no live payload will be published until the server
   environment is configured;
 - no live Hithink request has been made from this repository;
 - the exact 883957 `thscode` has not yet been confirmed by a live catalogue
@@ -164,7 +164,7 @@ Not yet implemented or verified:
    establish a free quota or a redistribution licence.
 2. Set `HITHINK_FINANCE_API_KEY` on the existing market-backup Railway
    service and set `HITHINK_FINANCE_ENABLED=true` only after reviewing the
-   expected request cadence (about 10-11 requests per refresh, every 30 minutes).
+   expected request cadence (about 10-11 requests per refresh, every two hours).
 3. Perform a small authenticated request and verify each enabled endpoint's
    permission and source timestamp.
 4. Confirm the exact 883957 thscode from the official index catalogue.
