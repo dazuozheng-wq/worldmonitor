@@ -225,9 +225,11 @@ export function buildHithinkChinaMarketSnapshot({ fetchedAt, endpointResults }) 
     ? new Date(Math.max(...timestamps)).toISOString()
     : '';
 
+  // Only the statistics endpoint's trade_date identifies the session.
+  // A catalog or hot-list timestamp is not evidence of the market's trade date.
   const marketDate = /^\d{4}-\d{2}-\d{2}$/.test(safeString(statistics?.trade_date))
     ? safeString(statistics.trade_date)
-    : shanghaiDateFromTimestamp(sourceTimestamp ? Date.parse(sourceTimestamp) : null);
+    : '';
 
   const catalog = resolveHithink883957IndexCode(endpointResults.specialIndexCatalog);
   const indexQuoteResult = endpointResults.index883957Snapshot;
