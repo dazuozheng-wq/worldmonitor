@@ -102,7 +102,7 @@ describe('Hithink full-market A-share snapshot aggregation', () => {
     );
   });
 
-  it('rejects page timestamps with excessive skew or a cross-session date', () => {
+  it('rejects page timestamps with excessive skew', () => {
     const skewed = validPages();
     skewed[1]!.response.data!.timestamp = (
       skewed[0]!.response.data!.timestamp! + HITHINK_MAX_PAGE_SNAPSHOT_SKEW_MS + 1
