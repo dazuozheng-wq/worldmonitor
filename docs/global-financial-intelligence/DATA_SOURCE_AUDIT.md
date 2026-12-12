@@ -143,7 +143,7 @@ API and are not inferred.
 
 ## Dashboard quality and presentation update
 
-The Markets panel now shows the selected global benchmark set as a responsive regional grid. The curated set contains 25 symbols already present in `shared/stocks.json`; quote gaps remain visible and do not get filled with synthetic values.
+The Markets panel now shows the selected global benchmark set as a responsive regional grid. The curated set contains 26 symbols already present in `shared/stocks.json`; quote gaps remain visible and do not get filled with synthetic values.
 
 The China A-share section exposes endpoint-level state, returned row counts, source timestamps, truncation and provider error codes. It distinguishes:
 - available endpoints;
