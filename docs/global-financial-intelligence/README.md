@@ -101,3 +101,14 @@ The first visible increment adds a **selected global benchmark overview** to the
 The overview reuses the existing MarketService quote path and does not introduce a new quote vendor or a new API. Its benchmark set is requested independently of the user's editable tracked-instrument list, while the tracked list remains separately displayed below it. The panel shows the quote snapshot time when the existing response supplies one and leaves missing benchmark observations visible as unavailable.
 
 This first increment is deliberately **not** described as complete global-exchange coverage, global market breadth, or confirmed capital flows. In particular, the Shanghai Composite is a selected mainland-China benchmark; it is not a substitute for the 883957 all-A-share breadth series.
+
+## Phase 2 implementation note — snapshot quality visibility
+
+The global benchmark overview now reports:
+- the number of selected benchmark quotes with a finite, positive price versus the configured total;
+- the age of the batch-level `asOf` timestamp, plus the exact local timestamp on hover;
+- an explicit unknown-time state when the response has no credible timestamp.
+
+The UI intentionally does **not** convert snapshot age into a generic stale/healthy verdict. Markets close on different schedules, and an old last-close price can be correct while an exchange is closed. The seeder's `asOf` is a batch refresh marker: `resolveMergedQuotesAsOf` does not advance it when any published quote was retained from last-good. It is not the last-trade timestamp for each individual index.
+
+The existing quote seeder stores per-symbol `priceAt` for supported provider observations, but the public `MarketQuote` proto currently exposes only the batch-level `asOf`. Per-symbol observation timestamps therefore remain a separate contract/code-generation task. The current session helper has detailed US-equity sessions and a coarse multi-market seed-day gate; it is not yet a complete per-exchange holiday/session calendar.
