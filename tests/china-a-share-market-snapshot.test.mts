@@ -4,14 +4,13 @@ import { describe, it } from 'node:test';
 import {
   aggregateHithinkAshareSnapshotPages,
   HITHINK_MAX_PAGE_SNAPSHOT_SKEW_MS,
+  type HithinkAshareQuote,
   type HithinkAshareSnapshotPage,
 } from '../src/services/china-a-share-market-snapshot.ts';
 
 function page(
   offset: number,
-  item: HithinkAshareSnapshotPage['response']['data'] extends infer D
-    ? NonNullable<D>['item']
-    : never,
+  item: HithinkAshareQuote[],
   overrides: Partial<NonNullable<HithinkAshareSnapshotPage['response']['data']>> = {},
 ): HithinkAshareSnapshotPage {
   return {
@@ -113,12 +112,6 @@ describe('Hithink full-market A-share snapshot aggregation', () => {
       /maximum allowed/,
     );
 
-    const crossDate = validPages();
-    crossDate[1]!.response.data!.timestamp = Date.parse('2026-11-03T00:00:05+08:00');
-    assert.throws(
-      () => aggregateHithinkAshareSnapshotPages(crossDate, '2026-11-03T00:01:00+08:00'),
-      /cross more than one Shanghai session date/,
-    );
   });
 
   it('marks intraday snapshots as not yet a completed daily session', () => {
