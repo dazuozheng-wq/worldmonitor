@@ -129,16 +129,22 @@ Implemented in this branch:
 - the new MarketService RPC reads the cached payload, and the Markets panel now
   displays A-share short-term sentiment, ladder samples, hot stocks, limit-up
   reason frequency, promotion statistics and 883957 mapping status;
-- refresh is opt-in and defaults to a two-hour interval. The pool endpoints
-  request one page of up to 200 rows and mark the result partial when the source
-  reports more pages;
+- the seeder is registered in `scripts/seed-bundle-market-backup.mjs` as a
+  30-minute member, and its exact runtime dependency closure is included in
+  `scripts/railway-services.json`; the existing Railway bundle service is reused
+  rather than creating another service;
+- refresh remains opt-in: the script makes no upstream calls until both
+  `HITHINK_FINANCE_ENABLED=true` and a server-side `HITHINK_FINANCE_API_KEY` are
+  configured. The pool endpoints request one page of up to 200 rows and mark
+  the result partial when the source reports more pages;
 - the strict 883957 V2 daily signal engine and its source-validation tests remain
   separate from this sentiment panel.
 
 Not yet implemented or verified:
 
-- no Hithink API Key has been supplied or tested, so the new panel will remain
-  in its not-connected state until the server environment is configured;
+- no Hithink API Key has been supplied or tested, so the scheduled member
+  will safely skip and the panel will remain not connected until the server
+  environment is configured;
 - no live Hithink request has been made from this repository;
 - the exact 883957 `thscode` has not yet been confirmed by a live catalogue
   response;
@@ -156,9 +162,9 @@ Not yet implemented or verified:
 1. Confirm the account's API Key, capability permission and applicable pricing
    / usage terms in the official account page. The public repository does not
    establish a free quota or a redistribution licence.
-2. Set `HITHINK_FINANCE_API_KEY` on the server and set
-   `HITHINK_FINANCE_ENABLED=true` only after reviewing the expected request
-   cadence (about 10-11 requests per refresh, every two hours by default).
+2. Set `HITHINK_FINANCE_API_KEY` on the existing market-backup Railway
+   service and set `HITHINK_FINANCE_ENABLED=true` only after reviewing the
+   expected request cadence (about 10-11 requests per refresh, every 30 minutes).
 3. Perform a small authenticated request and verify each enabled endpoint's
    permission and source timestamp.
 4. Confirm the exact 883957 thscode from the official index catalogue.
