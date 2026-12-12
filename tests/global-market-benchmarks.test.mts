@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import stocksConfig from '../shared/stocks.json';
 
 import {
   GLOBAL_MARKET_BENCHMARK_GROUPS,
@@ -20,6 +21,7 @@ describe('global market benchmark catalogue', () => {
     assert.ok(symbols.includes('^SSMI'), 'additional European coverage is represented');
     assert.ok(symbols.includes('^MERV'), 'South America coverage is represented');
     assert.equal(symbols.length, 26, 'the selected global benchmark set should contain 26 instruments');
+    assert.ok(symbols.every((symbol) => stocksConfig.defaultSymbols.includes(symbol)), 'all selected benchmarks must be fetched in the dashboard default quote batch');
   });
 
   it('keeps every configured region group represented in the overview', () => {
