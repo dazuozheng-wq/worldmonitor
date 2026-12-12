@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   buildHithinkChinaMarketSnapshot,
   resolveHithink883957IndexCode,
+  shanghaiTradeDateToEpochMs,
 } from '../scripts/_hithink-china-market-normalizer.mjs';
 
 const stamp = Date.parse('2026-12-11T07:00:00.000Z');
@@ -157,6 +158,15 @@ function baseResults() {
 }
 
 describe('Hithink China A-share market normalizer', () => {
+  it('converts valid trade dates to Shanghai midnight and rejects invalid dates', () => {
+    assert.equal(
+      shanghaiTradeDateToEpochMs('2026-12-11'),
+      Date.parse('2026-12-11T00:00:00+08:00'),
+    );
+    assert.equal(shanghaiTradeDateToEpochMs('2026-02-31'), null);
+    assert.equal(shanghaiTradeDateToEpochMs('not-a-date'), null);
+  });
+
   it('resolves 883957 only from an exact official catalogue entry', () => {
     assert.deepEqual(
       resolveHithink883957IndexCode({
