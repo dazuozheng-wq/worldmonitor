@@ -127,6 +127,25 @@ describe('Hithink Finance REST client', () => {
     );
   });
 
+  it('rejects null and non-object data in a successful response envelope', async () => {
+    for (const data of [null, [], 'not-an-object']) {
+      await assert.rejects(
+        () => fetchHithinkApi('/api/a-share/prices/snapshot', {}, {
+          apiKey: 'test-secret-key',
+          fetchImpl: async () => response({
+            code: 0,
+            message: 'success',
+            request_id: 'bad-data-1',
+            data,
+          }),
+        }),
+        (error) => error.requestId === 'bad-data-1'
+          && error.nonRetryable === false
+          && /invalid data payload/.test(error.message),
+      );
+    }
+  });
+
   it('reports whether a server-side key is configured without exposing it', () => {
     assert.equal(isHithinkFinanceConfigured({ HITHINK_FINANCE_API_KEY: '  key  ' }), true);
     assert.equal(isHithinkFinanceConfigured({ HITHINK_FINANCE_API_KEY: '  ' }), false);
