@@ -146,7 +146,7 @@ export class MarketPanel extends Panel {
     const coverage = `${snapshot.availableEndpointCount + snapshot.partialEndpointCount}/${snapshot.totalEndpointCount} 数据接口`;
     const stateLabel = snapshot.partial ? '部分数据' : '数据完整';
     const indexStatus = snapshot.index883957Available
-      ? `${snapshot.index883957Code} ${number(snapshot.index883957Price)} ${formatChange(snapshot.index883957ChangePct ?? 0)}`
+      ? `${snapshot.index883957Code} ${number(snapshot.index883957Price)} ${typeof snapshot.index883957ChangePct === 'number' && Number.isFinite(snapshot.index883957ChangePct) ? formatChange(snapshot.index883957ChangePct) : '—'}`
       : snapshot.index883957Status === 'not-found'
         ? '883957 未在官方指数目录中找到'
         : snapshot.index883957Status === 'snapshot-unavailable'
