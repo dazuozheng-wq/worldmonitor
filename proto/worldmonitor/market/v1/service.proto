@@ -25,6 +25,7 @@ import "worldmonitor/market/v1/list_earnings_calendar.proto";
 import "worldmonitor/market/v1/get_cot_positioning.proto";
 import "worldmonitor/market/v1/get_insider_transactions.proto";
 import "worldmonitor/market/v1/get_market_breadth_history.proto";
+import "worldmonitor/market/v1/get_china_a_share_sentiment.proto";
 import "worldmonitor/market/v1/get_gold_intelligence.proto";
 import "worldmonitor/market/v1/get_hyperliquid_flow.proto";
 import "worldmonitor/market/v1/get_physical_premiums.proto";
@@ -131,6 +132,11 @@ service MarketService {
   // ListOtherTokens returns USD price with 24h and 7d change for trending tokens such as Aptos, Sui, Celestia and Ondo, from CoinGecko with CoinPaprika fallback.
   rpc ListOtherTokens(ListOtherTokensRequest) returns (ListOtherTokensResponse) {
     option (sebuf.http.config) = {path: "/list-other-tokens", method: HTTP_METHOD_GET};
+  }
+
+  // GetChinaAshareSentiment returns Hithink-backed A-share limit-up/down, ladder, hot-stock and abnormal-monitor summaries. It does not infer main-force capital flows or unverified 883957 breadth.
+  rpc GetChinaAshareSentiment(GetChinaAshareSentimentRequest) returns (GetChinaAshareSentimentResponse) {
+    option (sebuf.http.config) = {path: "/get-china-a-share-sentiment", method: HTTP_METHOD_GET};
   }
 
   // Review the composite Fear & Greed sentiment index with available survey, market breadth and component inputs, including degraded-data flags for market context.
