@@ -116,3 +116,37 @@
     grid-template-columns: 1fr;
   }
 }
+
+.global-market-overview-status {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  text-align: right;
+}
+
+.global-market-overview-coverage {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.global-market-overview-updated {
+  color: var(--text-dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .global-market-overview-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .global-market-overview-status {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
