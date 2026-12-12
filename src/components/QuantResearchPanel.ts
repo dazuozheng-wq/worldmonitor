@@ -1,88 +1,177 @@
 import { Panel } from './Panel';
 import { getQuantDingerUrl } from '@/services/quantdinger-navigation';
 import { openExternalUrl } from '@/services/external-navigation';
+import { GLOBAL_MARKET_BENCHMARKS } from '@/config/global-market-benchmarks';
 import { unsafeRawHtml } from '@/utils/sanitize';
 import './quant-research-panel.css';
 
 const TRADING_AGENTS_URL = 'https://github.com/TauricResearch/TradingAgents';
+const FINANCIAL_API_URL = 'https://github.com/Hithink-Tech-Org/Financial-API';
+
+type ResearchState = 'connected' | 'configured' | 'pending' | 'gated';
+
+function stateLabel(state: ResearchState): string {
+  const labels: Record<ResearchState, string> = {
+    connected: '代码已接入',
+    configured: '需要本机配置',
+    pending: '待部署验收',
+    gated: '数据核验门槛',
+  };
+  return labels[state];
+}
+
+function stateClass(state: ResearchState): string {
+  return `quant-research-state is-${state}`;
+}
 
 function renderResearchHub(): string {
+  const benchmarkCount = GLOBAL_MARKET_BENCHMARKS.length;
+  const sourceRows = [
+    {
+      name: '全球主要指数行情',
+      state: 'connected' as const,
+      detail: `${benchmarkCount} 个精选基准已纳入报价清单；不代表覆盖全球全部交易所。`,
+      evidence: '现有 MarketService 报价链 · 批次时间与缺失报价在行情面板显示',
+    },
+    {
+      name: '同花顺金融 API',
+      state: 'configured' as const,
+      detail: '涨跌停、炸板、连板、热股、异动及指数目录已有服务端采集代码。',
+      evidence: '需要 HITHINK_FINANCE_API_KEY、接口权限和真实请求验收',
+    },
+    {
+      name: 'Tushare 行业资金统计',
+      state: 'configured' as const,
+      detail: '行业净额为供应商统计值，不是交易所确认的主力资金净流入。',
+      evidence: '需要 TUSHARE_TOKEN；缺失或失败时显示不可用，不补零',
+    },
+    {
+      name: '883957 沪深京全 A 广度',
+      state: 'gated' as const,
+      detail: '不能用上证指数、精选股票或不同市场口径拼接替代全 A 涨跌家数。',
+      evidence: '须核验 883957 精确代码、同日涨跌平家数，并与同花顺至少 10 个交易日交叉核对',
+    },
+    {
+      name: 'A 股历史日线',
+      state: 'gated' as const,
+      detail: '已识别官方日线历史数据下载路线；当前不能据此宣称已下载或已完成回测。',
+      evidence: '需验证复权因子、停复牌、新股、退市股、历史成分和数据授权',
+    },
+  ];
+
   return `
     <section class="quant-research-hub">
       <header class="quant-research-hero">
-        <div>
+        <div class="quant-research-hero-copy">
           <div class="quant-research-eyebrow">GLOBAL FINANCIAL INTELLIGENCE</div>
-          <h3>全球市场研究 · 中国 A 股深度分析</h3>
-          <p>把行情监控、市场广度、板块情绪、策略回测和 AI 研究放在同一工作流中。所有结论必须能追溯到数据源、统计范围和时间戳。</p>
+          <h3>全球金融监控 · 量化研究工作台</h3>
+          <p>全球市场为主框架，中国沪深京 A 股为重点研究市场。行情事实、供应商估算、指标计算与 AI 解读分层展示，任何数据缺口都明确标记。</p>
         </div>
-        <span class="quant-research-local-badge">本地优先 · 研究与模拟</span>
+        <div class="quant-research-hero-tags">
+          <span class="quant-research-local-badge">本地优先</span>
+          <span class="quant-research-local-badge">先研究 · 后模拟</span>
+        </div>
       </header>
 
-      <div class="quant-research-kpis">
-        <article><strong>26</strong><span>精选全球基准指数</span><small>覆盖美洲、欧洲、亚太、印度、中东</small></article>
-        <article><strong>沪深京</strong><span>中国重点市场</span><small>全 A 口径必须先完成来源核验</small></article>
-        <article><strong>日线优先</strong><span>策略研究周期</span><small>先验证历史数据，再评估信号</small></article>
-      </div>
-
-      <div class="quant-research-section-heading">
-        <div><h3>研究与分析引擎</h3><p>各引擎独立运行，通过明确接口交换数据，不混用数据库或密钥。</p></div>
-      </div>
-      <div class="quant-research-grid">
-        <article class="quant-research-card is-primary">
-          <div class="quant-research-card-top"><span class="quant-research-icon">QD</span><span class="quant-research-state is-pending">本地部署待验收</span></div>
-          <h4>QuantDinger · 量化研究引擎</h4>
-          <p>策略研究、因子分析、历史回测、参数优化、过拟合检查和模拟交易。作为独立本地服务运行。</p>
-          <div class="quant-research-endpoint"><span>本地入口</span><code>127.0.0.1:8888</code></div>
-          <button type="button" class="quant-research-action" data-action="quantdinger">打开 QuantDinger</button>
-          <small>服务未完成本机健康检查前，入口可能暂时无法访问。</small>
+      <div class="quant-research-kpis" aria-label="研究范围">
+        <article class="quant-research-kpi">
+          <span class="quant-research-kpi-value">${benchmarkCount}</span>
+          <span class="quant-research-kpi-label">精选全球基准</span>
+          <small>来自现有报价目录</small>
         </article>
-
-        <article class="quant-research-card">
-          <div class="quant-research-card-top"><span class="quant-research-icon">TA</span><span class="quant-research-state is-pending">接入准备中</span></div>
-          <h4>TradingAgents · 多智能体分析</h4>
-          <p>用于多角色市场研究、观点交叉验证和投资决策讨论。AI 输出只作研究辅助，必须附带行情与新闻证据。</p>
-          <div class="quant-research-endpoint"><span>运行状态</span><b>尚未完成本地部署</b></div>
-          <button type="button" class="quant-research-action is-secondary" data-action="tradingagents">查看开源项目</button>
-          <small>当前仅登记官方源码入口，不代表已连接或正在运行。</small>
+        <article class="quant-research-kpi">
+          <span class="quant-research-kpi-value">沪深京</span>
+          <span class="quant-research-kpi-label">中国重点市场</span>
+          <small>全 A 广度仍须同口径验证</small>
+        </article>
+        <article class="quant-research-kpi">
+          <span class="quant-research-kpi-value">日线</span>
+          <span class="quant-research-kpi-label">优先研究周期</span>
+          <small>先保证历史数据质量</small>
         </article>
       </div>
 
-      <div class="quant-research-section-heading">
-        <div><h3>中国 A 股指标实验室</h3><p>保留原有策略规则，迁移时不擅自放宽信号，不用不完整数据生成回测成绩。</p></div>
-      </div>
-      <div class="quant-research-indicator-grid">
-        <article class="quant-research-indicator">
-          <div><strong>883957 全 A 冰点反转 V2</strong><span class="quant-research-state is-gated">数据口径待核验</span></div>
-          <p>3 日广度平滑、近 15 日极端冰点、广度金叉、指数转强、20 个交易日去重。规则引擎已独立保留，未验证全 A 同口径历史前不发信号。</p>
-        </article>
-        <article class="quant-research-indicator">
-          <div><strong>TRIN 阿姆士 + 宽广度</strong><span class="quant-research-state is-pending">待接入</span></div>
-          <p>需要同一市场范围的上涨/下跌家数与成交额。不得把两个不同指数的统计拼成沪深京全 A 数据。</p>
-        </article>
-        <article class="quant-research-indicator">
-          <div><strong>B 位定位器</strong><span class="quant-research-state is-pending">待迁移验证</span></div>
-          <p>主图显示，聚焦主力放量突破和上涨启动；保留信号宁少勿滥的过滤原则。</p>
-        </article>
-        <article class="quant-research-indicator">
-          <div><strong>A 股订单流 V1.1</strong><span class="quant-research-state is-pending">数据能力待确认</span></div>
-          <p>POC 区间、Delta、CVD、逐价位失衡和吸收识别。先确认可用的逐笔/分钟数据覆盖，再决定可验证范围。</p>
-        </article>
-      </div>
+      <section class="quant-research-section">
+        <div class="quant-research-section-heading">
+          <div><span class="quant-research-section-index">01 / ENGINES</span><h3>研究引擎</h3><p>各引擎独立部署，避免重复数据库、密钥混用和服务相互影响。</p></div>
+        </div>
+        <div class="quant-research-grid">
+          <article class="quant-research-card is-primary">
+            <div class="quant-research-card-top">
+              <span class="quant-research-icon">QD</span>
+              <span class="${stateClass('pending')}">${stateLabel('pending')}</span>
+            </div>
+            <h4>QuantDinger</h4>
+            <p>量化策略、因子研究、历史回测、参数优化与模拟交易。作为独立本地服务运行。</p>
+            <div class="quant-research-endpoint"><span>默认本地入口</span><code>127.0.0.1:8888</code></div>
+            <button type="button" class="quant-research-action" data-action="quantdinger">打开量化研究</button>
+            <small>按钮只打开本地服务；服务是否启动须在本机完成健康检查。</small>
+          </article>
 
-      <div class="quant-research-section-heading">
-        <div><h3>数据质量与接入边界</h3><p>当前已建立数据通路和页面框架，但并非所有数据源都已完成实盘权限与历史验证。</p></div>
-      </div>
-      <div class="quant-research-data-grid">
-        <article><strong>全球行情</strong><span>26 个精选指数进入默认报价批次；不是全球所有交易所的完整覆盖。</span></article>
-        <article><strong>同花顺金融 API</strong><span>涨跌停、连板、热股和异动接口已接入代码；API Key、权限和实时数据仍需本机验证。</span></article>
-        <article><strong>Tushare 行业资金</strong><span>moneyflow_ind_ths 属于供应商行业统计，不等于交易所确认的主力净流入；需配置并验证 Token。</span></article>
-        <article><strong>883957 全 A 广度</strong><span>必须核对沪深京范围、成分排除规则、涨跌平家数与同日指数收盘；未核验前保持不可用。</span></article>
-      </div>
+          <article class="quant-research-card">
+            <div class="quant-research-card-top">
+              <span class="quant-research-icon">TA</span>
+              <span class="${stateClass('pending')}">${stateLabel('pending')}</span>
+            </div>
+            <h4>TradingAgents</h4>
+            <p>多智能体研究、不同分析角色的观点交叉检查和研究报告。输出必须引用可核验行情与新闻。</p>
+            <div class="quant-research-endpoint"><span>当前状态</span><b>源码已登记 · 本地部署待验收</b></div>
+            <button type="button" class="quant-research-action is-secondary" data-action="tradingagents">查看项目源码</button>
+            <small>不把 AI 观点当作行情事实，也不自动执行交易。</small>
+          </article>
+        </div>
+      </section>
+
+      <section class="quant-research-section">
+        <div class="quant-research-section-heading">
+          <div><span class="quant-research-section-index">02 / DATA QUALITY</span><h3>数据源与质量状态</h3><p>以下状态表示代码/验收阶段，不代表已经获得实时数据或完成历史验证。</p></div>
+          <button type="button" class="quant-research-text-action" data-action="financial-api">查看金融 API 文档 ↗</button>
+        </div>
+        <div class="quant-research-source-list">
+          ${sourceRows.map((row) => `
+            <article class="quant-research-source-row">
+              <div class="quant-research-source-main">
+                <strong>${row.name}</strong>
+                <span class="${stateClass(row.state)}">${stateLabel(row.state)}</span>
+              </div>
+              <p>${row.detail}</p>
+              <small>${row.evidence}</small>
+            </article>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="quant-research-section">
+        <div class="quant-research-section-heading">
+          <div><span class="quant-research-section-index">03 / A-SHARE LAB</span><h3>中国 A 股指标实验室</h3><p>保留既定规则，信号宁少勿滥；数据不合格时不输出交易信号。</p></div>
+        </div>
+        <div class="quant-research-indicator-grid">
+          <article class="quant-research-indicator">
+            <div class="quant-research-indicator-heading"><strong>883957 全 A 冰点反转 V2</strong><span class="${stateClass('gated')}">${stateLabel('gated')}</span></div>
+            <p>3 日广度平滑、近 15 日极端冰点、广度上穿、指数转强及 20 个交易日去重。规则引擎独立保留，不放宽触发条件。</p>
+            <small>当前缺口：全 A 同口径历史广度与精确指数历史尚未完成交叉验证。</small>
+          </article>
+          <article class="quant-research-indicator">
+            <div class="quant-research-indicator-heading"><strong>TRIN 阿姆士 + 宽广度</strong><span class="${stateClass('gated')}">${stateLabel('gated')}</span></div>
+            <p>需要同一沪深京市场范围的上涨/下跌家数及对应成交额，统一单位和交易日。</p>
+            <small>禁止把不同指数统计拼成全 A TRIN。</small>
+          </article>
+          <article class="quant-research-indicator">
+            <div class="quant-research-indicator-heading"><strong>B 位定位器 V2.1</strong><span class="${stateClass('pending')}">${stateLabel('pending')}</span></div>
+            <p>主图显示，聚焦放量突破与上涨启动；保留多条件确认和严格过滤。</p>
+            <small>迁移后需在同一复权口径下做样本内外测试。</small>
+          </article>
+          <article class="quant-research-indicator">
+            <div class="quant-research-indicator-heading"><strong>A 股订单流 V1.1</strong><span class="${stateClass('gated')}">${stateLabel('gated')}</span></div>
+            <p>POC 区间、Delta、CVD、逐价位买卖失衡和吸收识别。</p>
+            <small>逐笔/分钟数据覆盖与主动买卖方向定义未验收前，不宣称为真实订单流。</small>
+          </article>
+        </div>
+      </section>
 
       <footer class="quant-research-footer">
-        <strong>回测验收标准</strong>
-        <span>历史成分股 · 复权口径 · 停复牌 · 新股/退市 · 交易日历 · 手续费与滑点 · 数据时间戳 · 样本外验证</span>
-        <small>没有真实历史数据和可复现测试，不展示胜率、收益率或最大回撤等虚构结果。</small>
+        <div><strong>回测质量门槛</strong><span>历史成分 · 复权因子 · 停复牌 · 新股/退市 · 交易日历 · 手续费滑点 · 样本外验证</span></div>
+        <p>未完成真实数据核验和可复现回测前，不展示虚构的胜率、收益率、最大回撤或资金流入结论。</p>
       </footer>
     </section>
   `;
@@ -111,6 +200,8 @@ export class QuantResearchPanel extends Panel {
         void openExternalUrl(getQuantDingerUrl(), undefined, { sameTabFallback: false });
       } else if (button.dataset.action === 'tradingagents') {
         void openExternalUrl(TRADING_AGENTS_URL, undefined, { sameTabFallback: false });
+      } else if (button.dataset.action === 'financial-api') {
+        void openExternalUrl(FINANCIAL_API_URL, undefined, { sameTabFallback: false });
       }
     });
   }
