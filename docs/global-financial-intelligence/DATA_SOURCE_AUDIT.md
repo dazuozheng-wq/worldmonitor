@@ -48,3 +48,19 @@ Before enabling the 883957 breadth signal or presenting market-wide breadth:
 ## Provider and licensing gates
 
 Before production use, record provider terms for display, caching, redistribution, historical storage, attribution, commercial use, rate limits, and geographic restrictions. Publicly reachable endpoints are not automatically licensed for unrestricted redistribution.
+
+## Phase 2 findings — timestamp and session boundaries
+
+- The global overview can safely display the response's batch-level `asOf` and the count of selected benchmark quotes with a valid positive price.
+- `scripts/shared/market-quote-refresh.cjs` deliberately preserves the previous batch `asOf` when any published quote was retained from last-good. Do not replace this with the current browser time.
+- `scripts/shared/market-quote-provider.mjs` normalizes provider observations with optional per-symbol `priceAt`, and the seeder retains that field. The public `MarketQuote` protobuf does not currently define `price_at`, so the client cannot reliably attribute an individual quote's observation time yet.
+- `scripts/shared/market-hours.cjs` has a tested US-equity session calendar (including US holidays, DST and early closes). Its multi-market helper is a seeder gate based on US and Shanghai weekdays; it is not proof of the live open/closed state for every global exchange.
+- The new UI shows snapshot age and selected-benchmark quote coverage only. It does not label prices stale solely because the snapshot is old, and it does not infer exchange session state.
+
+### Next validation gates
+
+1. Extend the MarketQuote proto with a provider observation timestamp only after checking the generated client/server contract and code-generation workflow.
+2. Add source/observation timestamps to the quote response without overwriting them when a last-good quote is retained.
+3. Build a venue registry with IANA time zones, regular/auction/extended sessions where applicable, exchange holiday calendars, half-day rules, and DST handling.
+4. Add fixture tests for each supported venue before rendering open/closed badges.
+5. Keep unsupported calendars explicitly unknown; never infer an exchange holiday from another market's calendar.
