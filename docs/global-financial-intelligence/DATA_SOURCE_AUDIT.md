@@ -80,3 +80,40 @@ Before implementing the China breadth adapter, the selected upstream must provid
 - terms permitting the intended display, caching, storage, and redistribution.
 
 The first implementation should be a source adapter and reconciliation tests, not a synthetic calculation from a selected constituent list. Keep the user's 883957 V2 rules in a separate signal module and do not alter its strict conditions or 20-session duplicate filter.
+
+## Hithink official API review and China adapter checkpoint
+
+The public Hithink-Tech-Org/Financial-API documentation describes a Tonghuashun
+account-bound API Key and capability-level permissions. A Key is required for
+REST/MCP access; a valid Key may still receive business code 2003 when the
+requested capability is not enabled. The reviewed public documentation does
+not publish a definitive free quota or price schedule.
+
+Potential data route:
+- Live full-market A-share quotes: `GET /api/a-share/prices/snapshot`, omitting
+  `thscodes` and paging with `limit` / `offset`. Fields include total,
+  page-level timestamp, last_price and prev_price.
+- Historical full-market daily bars: `daily-k` Parquet dump (documented as
+  about 10 years / 9.45 million rows), plus `daily-k-10d` incremental dump and
+  adjustment-factor events. The companion marketdb docs say raw history retains
+  delisted and ST securities; do not filter historical rows using only the
+  current symbol dimension.
+- 883957 index data: first query the Hithink index catalogue (including the
+  `tszs` tag) and verify the exact returned thscode. The documented index
+  history endpoint has a rolling five-year window. Do not assume that 883957
+  maps to `883957.TI`, and do not substitute another index.
+- Short-term sentiment: limit-up/down/break pools, 30-session limit-up ladder,
+  limit-up statistics and hot-stock/abnormality endpoints are documented.
+- Main-force capital-flow endpoints are explicitly documented as Tonghuashun
+  AI-client-only and not externally accessible through this API.
+
+The new World Monitor snapshot normalizer checks pagination completeness,
+duplicate codes, missing prices, same-session timestamps and page timestamp
+skew. It deliberately leaves `universeVerified=false` and `indexClose=null`
+until the 883957 mapping and exact market-universe equivalence are validated.
+The strict V2 signal engine is implemented separately and cannot emit from
+this unverified candidate.
+
+See [HITHINK_FINANCE_API_INTEGRATION.md](HITHINK_FINANCE_API_INTEGRATION.md)
+for the full source review and production gates. No API Key, live request,
+historical comparison, or backtest has been completed in this environment.
