@@ -54,7 +54,7 @@ const QUOTE_CACHE_TTL_SECONDS = 300;
 const QUOTE_NEGATIVE_TTL_SECONDS = 900;
 
 /**
- * Accepted symbols per request. The dashboard sends the 59-symbol default
+ * Accepted symbols per request. The dashboard sends the 67-symbol default
  * universe plus up to MARKET_WATCHLIST_MAX_ENTRIES (50) custom tickers; the
  * headroom above 109 absorbs config growth without silently truncating. Beyond
  * this, the extra symbols are reported as REQUEST_LIMIT_EXCEEDED — the bound
