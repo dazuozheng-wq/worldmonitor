@@ -162,9 +162,14 @@ Not yet implemented or verified:
 1. Confirm the account's API Key, capability permission and applicable pricing
    / usage terms in the official account page. The public repository does not
    establish a free quota or a redistribution licence.
-2. Set `HITHINK_FINANCE_API_KEY` on the existing market-backup Railway
-   service and set `HITHINK_FINANCE_ENABLED=true` only after reviewing the
-   expected request cadence (about 10-11 requests per refresh, every two hours).
+2. On the existing market-backup Railway service, set
+   `HITHINK_FINANCE_API_KEY` and `HITHINK_FINANCE_ENABLED=true` only after
+   reviewing the expected request cadence (about 10-11 requests per refresh,
+   every two hours). The `HITHINK_FINANCE_ENABLED=true` flag must also be
+   visible to the World Monitor API/web service (set it project-wide or on
+   that service too), because `/api/health` and `/api/seed-health` read the
+   flag in the API process. Keep the API Key on the seeder service only; the
+   API/web service does not need the key.
 3. Perform a small authenticated request and verify each enabled endpoint's
    permission and source timestamp.
 4. Confirm the exact 883957 thscode from the official index catalogue.
