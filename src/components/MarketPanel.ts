@@ -36,6 +36,14 @@ import {
   GLOBAL_MARKET_BENCHMARK_SYMBOL_SET,
 } from '@/config/global-market-benchmarks';
 import { summarizeGlobalMarketSnapshot, summarizeMarketAlignment } from '@/services/market-snapshot-quality';
+import {
+  describeChinaAshareEndpoint,
+  formatChinaAshareTimestamp,
+  getChinaAshareEndpointLabel,
+  getChinaAshareEndpointStatusClass,
+  getChinaAshareEndpointStatusLabel,
+  summarizeChinaAshareEndpointCoverage,
+} from '@/services/china-a-share-data-quality';
 import '../styles/global-market-overview.css';
 
 // Not in the `common` namespace on purpose: `common` ships whole inside the
@@ -145,33 +153,59 @@ export class MarketPanel extends Panel {
         : '—'
     );
     const marketDate = snapshot.marketDate || '交易日待核验';
-    const coverage = `${snapshot.availableEndpointCount + snapshot.partialEndpointCount}/${snapshot.totalEndpointCount} 数据接口`;
-    const stateLabel = snapshot.partial ? '部分数据' : '已采集';
+    const endpointSummary = summarizeChinaAshareEndpointCoverage(
+      snapshot.endpointStates,
+      snapshot.totalEndpointCount,
+    );
+    const coverage = `${endpointSummary.covered}/${endpointSummary.total} 接口可用`;
+    const hasEndpointGaps = endpointSummary.partial > 0
+      || endpointSummary.unavailable > 0
+      || endpointSummary.unknown > 0;
+    const stateLabel = hasEndpointGaps ? '部分可用' : '接口正常';
     const indexStatus = snapshot.index883957Available
-      ? `${snapshot.index883957Code} ${snapshot.index883957Price?.toFixed(3) ?? '—'} ${typeof snapshot.index883957ChangePct === 'number' && Number.isFinite(snapshot.index883957ChangePct) ? formatChange(snapshot.index883957ChangePct) : '—'}`
+      ? `${snapshot.index883957Code} ${snapshot.index883957Price?.toFixed(3) ?? '—'} ${typeof snapshot.index883957ChangePct === 'number' && Number.isFinite(snapshot.index883957ChangePct) ? formatChange(snapshot.index883957ChangePct) : '—'}（指数行情已返回，全 A 广度口径仍待核验）`
       : snapshot.index883957Status === 'not-found'
         ? '883957 未在官方指数目录中找到'
         : snapshot.index883957Status === 'snapshot-unavailable'
           ? '883957 行情暂不可用'
           : '883957 映射待核验';
-    const shanghai = (time?: string): string => time && Number.isFinite(Date.parse(time))
-      ? new Date(time).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
-      : '未知';
-    const times = ['limitUpPool', 'limitDownPool', 'limitUpLadder'].map((id, index) => {
-      const entry = snapshot.endpointStates.find((item) => item.id === id);
-      return `${['涨停', '跌停', '梯队'][index]} ${shanghai(entry?.sourceTimestamp)}`;
-    });
+    const endpointRows = snapshot.endpointStates.map((entry) => `
+      <li class="china-a-share-endpoint-row">
+        <div class="china-a-share-endpoint-heading">
+          <strong>${escapeHtml(getChinaAshareEndpointLabel(entry.id))}</strong>
+          <span class="china-a-share-endpoint-status ${getChinaAshareEndpointStatusClass(entry.state)}">${getChinaAshareEndpointStatusLabel(entry.state)}</span>
+        </div>
+        <div class="china-a-share-endpoint-meta">
+          <span>${escapeHtml(describeChinaAshareEndpoint(entry))}</span>
+          <time>${escapeHtml(formatChinaAshareTimestamp(entry.sourceTimestamp))}</time>
+        </div>
+      </li>
+    `).join('');
     const flows = snapshot.capitalFlowAvailable ? snapshot.industryFlows ?? [] : [];
     const leaders = flows.filter((row) => row.netAmountYi > 0 && row.changePct > 0).slice(0, 3);
     const candidates = leaders.map((row) => row.industry).join('、');
     const flowRows = [...flows.filter((f) => f.netAmountYi > 0).slice(0, 3),
       ...flows.filter((f) => f.netAmountYi < 0).slice(-3).reverse()].map((row) =>
-      `<li><span>${escapeHtml(row.industry)}</span><strong>${row.netAmountYi.toFixed(2)} 亿</strong><small>${row.changePct.toFixed(2)}%</small></li>`).join('');
+      `<li><span>${escapeHtml(row.industry)}</span><strong>${row.netAmountYi > 0 ? '+' : ''}${row.netAmountYi.toFixed(2)} 亿</strong><small>${row.changePct > 0 ? '+' : ''}${row.changePct.toFixed(2)}%</small></li>`).join('');
     const ice = snapshot.icePoint;
-    const iceLabel = !ice ? '待核验同日收盘价与全 A 涨跌家数'
-      : ice.status !== 'ready' ? '历史样本不足'
-        : ice.signal ? '触发反转' : ice.suppressedByCooldown ? '20 日冷却期'
-          : `未触发 · 冰点${ice.extremeIcePoint ? '✓' : '×'} 广度金叉${ice.breadthReversal ? '✓' : '×'} 指数转强${ice.indexStrength ? '✓' : '×'}`;
+    const iceStatus = !ice ? '待数据核验'
+      : ice.status !== 'ready' ? '历史样本积累中'
+        : ice.signal ? '触发反转信号'
+          : ice.suppressedByCooldown ? '20 日过滤中' : '条件未全部满足';
+    const iceStatusClass = ice?.signal ? 'is-triggered'
+      : !ice || ice.status !== 'ready' ? 'is-pending' : 'is-idle';
+    const iceConditions = [
+      { label: '极端冰点', passed: ice?.extremeIcePoint },
+      { label: '广度金叉', passed: ice?.breadthReversal },
+      { label: '指数转强', passed: ice?.indexStrength },
+    ].map((item) => `
+      <span class="china-a-share-ice-condition ${item.passed === undefined ? 'is-unknown' : item.passed ? 'is-met' : 'is-not-met'}">
+        ${escapeHtml(item.label)} · ${item.passed === undefined ? '待核验' : item.passed ? '满足' : '未满足'}
+      </span>
+    `).join('');
+    const iceExplanation = !ice
+      ? '尚未取得同一交易日、同一沪深京范围的合格广度与 883957 收盘历史，因此不计算、不生成信号。'
+      : '严格沿用 V2：3 日平滑、近 15 日极端冰点、广度上穿信号线、指数站上上行 MA5，并执行 20 个交易日去重。';
     const metric = (label: string, value: string, hint = '') => `
       <div class="china-a-share-metric">
         <span>${escapeHtml(label)}</span>
@@ -229,10 +263,19 @@ export class MarketPanel extends Panel {
         <div class="china-a-share-sentiment-header">
           <div>
             <div class="china-a-share-sentiment-title">${escapeHtml(title)}</div>
-            <div class="china-a-share-sentiment-subtitle">${escapeHtml(marketDate)} · Hithink Finance API · ${escapeHtml(coverage)}</div>
+            <div class="china-a-share-sentiment-subtitle">${escapeHtml(marketDate)} · ${escapeHtml(snapshot.sourceName || 'Hithink Finance API')} · ${escapeHtml(coverage)}</div>
           </div>
-          <span class="china-a-share-sentiment-status ${snapshot.partial ? 'is-partial' : 'is-ready'}">${stateLabel}</span>
+          <span class="china-a-share-sentiment-status ${hasEndpointGaps ? 'is-partial' : 'is-ready'}">${stateLabel}</span>
         </div>
+        <details class="china-a-share-data-quality">
+          <summary>
+            <span>数据源与质量检查</span>
+            <span>正常 ${endpointSummary.available} · 部分 ${endpointSummary.partial} · 不可用 ${endpointSummary.unavailable + endpointSummary.unknown}</span>
+          </summary>
+          <ul class="china-a-share-endpoint-list">
+            ${endpointRows || '<li class="is-empty">暂无接口状态明细</li>'}
+          </ul>
+        </details>
         <div class="china-a-share-metrics">
           ${metric('涨停池', number(snapshot.limitUpPoolTotal))}
           ${metric('跌停池', number(snapshot.limitDownPoolTotal))}
@@ -240,11 +283,23 @@ export class MarketPanel extends Panel {
           ${metric('统计口径封板', number(snapshot.sealedStockCount))}
           ${metric('封板率', percent(snapshot.sealRate), `打开 ${number(snapshot.openStockCount)} · 触板 ${number(snapshot.touchedLimitUpStockCount)}`)}
         </div>
+        <section class="china-a-share-ice-signal" aria-label="883957 冰点反转 V2 状态">
+          <div class="china-a-share-ice-header">
+            <div>
+              <strong>883957 冰点反转 V2</strong>
+              <small>只在同日、同口径数据通过核验后计算</small>
+            </div>
+            <span class="china-a-share-ice-status ${iceStatusClass}">${escapeHtml(iceStatus)}</span>
+          </div>
+          <div class="china-a-share-ice-conditions">${iceConditions}</div>
+          <p>${escapeHtml(iceExplanation)}</p>
+        </section>
         <div class="china-a-share-sentiment-grid">
           <div class="china-a-share-sentiment-block">
-            <h4>行业资金 · 盘后净额</h4>
-            <ul>${flowRows || '<li class="is-empty">暂无当日非零净额</li>'}</ul>
-            <p>${flows.length ? escapeHtml('主线候选 · ' + (candidates || '无') + '（上涨且净流入前三）') : '等待 Tushare 行业数据'}</p>
+            <h4>行业资金统计 · Tushare</h4>
+            <ul>${flowRows || '<li class="is-empty">暂无可用的行业资金数据</li>'}</ul>
+            <p>${flows.length ? escapeHtml('观察方向 · ' + (candidates || '暂无同时上涨的正净额行业')) : escapeHtml(snapshot.capitalFlowNote || 'Tushare 行业资金数据尚未取得。')}</p>
+            <p>供应商统计口径，不等同于交易所逐笔确认净流入；Hithink 外部 API 未开放主力资金端点。</p>
           </div>
           <div class="china-a-share-sentiment-block">
             <h4>涨停题材 · 每股每项计一次</h4>
@@ -273,11 +328,10 @@ export class MarketPanel extends Panel {
           <span>883957：${escapeHtml(indexStatus)}</span>
           <span>异动监控：${abnormalCount} 条</span>
           <span>板块目录：行业 ${industryIndexCount} · 概念 ${conceptIndexCount}</span>
-          <span>接口就绪时间（北京）· ${escapeHtml(times.join(' · '))}</span>
-          <span>采集 ${escapeHtml(shanghai(snapshot.updatedAt))}</span>
+          <span>来源时间（北京时间）：${escapeHtml(formatChinaAshareTimestamp(snapshot.sourceTimestamp))}</span>
+          <span>采集时间（北京时间）：${escapeHtml(formatChinaAshareTimestamp(snapshot.updatedAt))}</span>
         </div>
-        <div class="china-a-share-sentiment-note">883957 冰点反转 V2 · ${escapeHtml(iceLabel)}</div>
-        <div class="china-a-share-sentiment-note">${flows.length ? 'Tushare 同花顺行业净额 · 仅反映当日资金和涨幅。' : '行业资金尚未取得。'}涨停原因仅反映样本热度。</div>
+        <div class="china-a-share-sentiment-note">涨停原因、热股和异动榜均按各自接口的返回范围展示；存在分页或截断时，不代表全市场完整排名。</div>
       </section>
     `;
   }
