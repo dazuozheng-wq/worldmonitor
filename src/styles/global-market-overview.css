@@ -27,7 +27,7 @@
 
 .global-market-overview-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 8px;
 }
 
@@ -151,6 +151,161 @@
   }
 }
 
+
+
+/* Data provenance and endpoint-level completeness for the A-share workspace. */
+.china-a-share-data-quality {
+  margin: 0 0 10px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.china-a-share-data-quality > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1));
+  font-weight: var(--fw-strong);
+  list-style-position: inside;
+}
+
+.china-a-share-data-quality > summary span:last-child {
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.china-a-share-endpoint-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 6px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.china-a-share-endpoint-row {
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.china-a-share-endpoint-heading,
+.china-a-share-endpoint-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.china-a-share-endpoint-heading strong {
+  color: var(--text);
+  font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1));
+}
+
+.china-a-share-endpoint-status,
+.china-a-share-ice-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  white-space: nowrap;
+}
+
+.china-a-share-endpoint-status.is-available,
+.china-a-share-ice-status.is-triggered,
+.china-a-share-ice-condition.is-met {
+  color: var(--text);
+}
+
+.china-a-share-endpoint-status.is-partial,
+.china-a-share-endpoint-status.is-unknown,
+.china-a-share-ice-status.is-pending,
+.china-a-share-ice-condition.is-unknown {
+  border-style: dashed;
+}
+
+.china-a-share-endpoint-status.is-unavailable,
+.china-a-share-ice-condition.is-not-met {
+  color: var(--text-dim);
+}
+
+.china-a-share-endpoint-meta {
+  margin-top: 5px;
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  line-height: 1.4;
+}
+
+.china-a-share-endpoint-meta time {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.china-a-share-ice-signal {
+  margin-top: 9px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.china-a-share-ice-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.china-a-share-ice-header > div {
+  display: grid;
+  gap: 3px;
+}
+
+.china-a-share-ice-header strong {
+  color: var(--text);
+  font-size: calc(var(--fs-sm) * var(--wm-panel-effective-scale, 1));
+}
+
+.china-a-share-ice-header small,
+.china-a-share-ice-signal > p {
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+  line-height: 1.5;
+}
+
+.china-a-share-ice-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.china-a-share-ice-condition {
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-dim);
+  font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1));
+}
+
+.china-a-share-ice-signal > p {
+  margin: 7px 0 0;
+}
+
 /* Hithink-backed China A-share short-term sentiment. */
 .china-a-share-sentiment {
   margin: 12px 0 16px;
@@ -207,7 +362,7 @@
 
 .china-a-share-metrics {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
   gap: 7px;
 }
 
@@ -235,7 +390,7 @@
 
 .china-a-share-sentiment-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 8px;
   margin-top: 9px;
 }
