@@ -150,7 +150,7 @@ account permissions and pricing/usage terms must be confirmed before production.
 
 The official Hithink Financial API repository is pinned at
 `integrations/hithink-finance-api`. World Monitor now has a server-side REST
-client, an opt-in 30-minute A-share sentiment seeder registered in the existing market-backup bundle, a MarketService read RPC,
+client, an opt-in two-hour A-share sentiment seeder registered in the existing market-backup bundle, a MarketService read RPC,
 and a China A-share sentiment section in the Markets panel. The panel displays
 limit-up/down/break pools, ladder samples, hot stocks, limit-up reason frequency,
 promotion statistics and the exact 883957 mapping state.
