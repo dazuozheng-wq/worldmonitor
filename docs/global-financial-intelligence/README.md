@@ -112,3 +112,7 @@ The global benchmark overview now reports:
 The UI intentionally does **not** convert snapshot age into a generic stale/healthy verdict. Markets close on different schedules, and an old last-close price can be correct while an exchange is closed. The seeder's `asOf` is a batch refresh marker: `resolveMergedQuotesAsOf` does not advance it when any published quote was retained from last-good. It is not the last-trade timestamp for each individual index.
 
 The existing quote seeder stores per-symbol `priceAt` for supported provider observations, but the public `MarketQuote` proto currently exposes only the batch-level `asOf`. Per-symbol observation timestamps therefore remain a separate contract/code-generation task. The current session helper has detailed US-equity sessions and a coarse multi-market seed-day gate; it is not yet a complete per-exchange holiday/session calendar.
+
+## China breadth integration checkpoint
+
+The existing Market Breadth panel is specifically S&P 500 breadth (% of S&P 500 constituents above their 20/50/200-day moving averages). It is not an all-A-share breadth feed. The China workstream must first connect a source that explicitly covers Shanghai, Shenzhen, and Beijing shares with advancing/declining/unchanged counts for one matching session. The Shanghai Composite quote is not a substitute. The user's 883957 V2 signal remains a separate, unchanged rule set until that source is validated.
