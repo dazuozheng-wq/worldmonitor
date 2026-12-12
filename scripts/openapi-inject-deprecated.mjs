@@ -73,7 +73,7 @@ function readProtoDeprecations() {
       if (fields.size > 0) deprecatedFields.set(messageName, fields);
     }
 
-    if (!file.endsWith('/service.proto')) continue;
+    if (!/[\\/]service\.proto$/.test(file)) continue;
     const serviceConfig = src.match(/\(sebuf\.http\.service_config\)\s*=\s*\{([\s\S]*?)\}/)?.[1] ?? '';
     const basePath = serviceConfig.match(/\bbase_path:\s*"([^"]+)"/)?.[1] ?? '';
     for (const rpc of src.matchAll(

@@ -1,5 +1,21 @@
 export interface MarketSnapshotQuoteLike {
   price: number | null;
+  change?: number | null;
+}
+
+export function summarizeMarketAlignment(sections: readonly MarketSnapshotSectionLike[]): string {
+  const averages = sections.flatMap(({ benchmarks }) => {
+    const changes = benchmarks.flatMap(({ quote }) =>
+      quote?.price && quote.price > 0 && Number.isFinite(quote.price)
+        && typeof quote.change === 'number' && Number.isFinite(quote.change) ? [quote.change] : []);
+    return changes.length ? [changes.reduce((sum, change) => sum + change, 0) / changes.length] : [];
+  });
+  if (averages.length < 2) return '跨市场联动数据不足';
+  const up = averages.filter((change) => change > 0).length;
+  const down = averages.filter((change) => change < 0).length;
+  const direction = up === averages.length ? '同步上涨' : down === averages.length ? '同步下跌'
+    : up || down ? '走势分化' : '持平';
+  return `${direction} · ${up} 组涨 / ${down} 组跌 / ${averages.length - up - down} 组平 · 按组内有效指数涨跌幅等权计算，各地交易时段不同`;
 }
 
 export interface MarketSnapshotSectionLike {

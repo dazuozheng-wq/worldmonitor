@@ -313,6 +313,27 @@ describe('Hithink China A-share market normalizer', () => {
     assert.equal(state.errorCode, 2003);
   });
 
+  it('matches the live dashed ladder date even when an older session comes first', () => {
+    const endpointResults = baseResults();
+    const ladder = endpointResults.limitUpLadder.data.item;
+    ladder.unshift({ date: '2026-12-10', boards: {} });
+    ladder[1].date = '2026-12-11';
+    endpointResults.specialIndexCatalog.data.timestamp = stamp + 86400000;
+    const read = () => buildHithinkChinaMarketSnapshot({ fetchedAt: new Date(stamp).toISOString(), endpointResults });
+    assert.equal(read().summary.ladderLevels[0].count, 1);
+    assert.equal(read().sourceTimestamp, new Date(stamp).toISOString());
+    ladder.pop();
+    assert.deepEqual(read().summary.ladderLevels, []);
+    assert.equal(read().coverage.partial, true);
+  });
+
+  it('counts each theme once per stock across composite limit reasons', () => {
+    const endpointResults = baseResults();
+    endpointResults.limitUpPool.data.item[0].limit_up_reason = '金融+机器人＋机器人';
+    const snapshot = buildHithinkChinaMarketSnapshot({ fetchedAt: new Date(stamp).toISOString(), endpointResults });
+    assert.deepEqual(snapshot.summary.limitUpReasons.find((row) => row.reason === '机器人'), { reason: '机器人', count: 1 });
+  });
+
   it('rejects an invalid ingestion timestamp', () => {
     assert.throws(
       () => buildHithinkChinaMarketSnapshot({ fetchedAt: 'bad', endpointResults: baseResults() }),

@@ -727,6 +727,8 @@ export interface GetChinaAshareSentimentResponse {
   capitalFlowAvailable: boolean;
   capitalFlowNote: string;
   sourceName: string;
+  industryFlows: ChinaAshareIndustryFlow[];
+  icePoint?: ChinaAshareIcePoint;
 }
 
 export interface ChinaAshareLimitUpReason {
@@ -789,6 +791,21 @@ export interface ChinaAshareEndpointState {
   truncated: boolean;
   errorCode?: number;
   errorMessage: string;
+}
+
+export interface ChinaAshareIndustryFlow {
+  industry: string;
+  netAmountYi: number;
+  changePct: number;
+}
+
+export interface ChinaAshareIcePoint {
+  status: string;
+  extremeIcePoint: boolean;
+  breadthReversal: boolean;
+  indexStrength: boolean;
+  suppressedByCooldown: boolean;
+  signal: boolean;
 }
 
 export interface GetGoldIntelligenceRequest {

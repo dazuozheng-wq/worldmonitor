@@ -34,7 +34,7 @@ import {
   buildGlobalMarketOverviewSections,
   GLOBAL_MARKET_BENCHMARK_SYMBOL_SET,
 } from '@/config/global-market-benchmarks';
-import { summarizeGlobalMarketSnapshot } from '@/services/market-snapshot-quality';
+import { summarizeGlobalMarketSnapshot, summarizeMarketAlignment } from '@/services/market-snapshot-quality';
 import '../styles/global-market-overview.css';
 
 // Not in the `common` namespace on purpose: `common` ships whole inside the
@@ -144,17 +144,32 @@ export class MarketPanel extends Panel {
     );
     const marketDate = snapshot.marketDate || '交易日待核验';
     const coverage = `${snapshot.availableEndpointCount + snapshot.partialEndpointCount}/${snapshot.totalEndpointCount} 数据接口`;
-    const stateLabel = snapshot.partial ? '部分数据' : '数据完整';
+    const stateLabel = snapshot.partial ? '部分数据' : '已采集';
     const indexStatus = snapshot.index883957Available
-      ? `${snapshot.index883957Code} ${number(snapshot.index883957Price)} ${typeof snapshot.index883957ChangePct === 'number' && Number.isFinite(snapshot.index883957ChangePct) ? formatChange(snapshot.index883957ChangePct) : '—'}`
+      ? `${snapshot.index883957Code} ${snapshot.index883957Price?.toFixed(3) ?? '—'} ${typeof snapshot.index883957ChangePct === 'number' && Number.isFinite(snapshot.index883957ChangePct) ? formatChange(snapshot.index883957ChangePct) : '—'}`
       : snapshot.index883957Status === 'not-found'
         ? '883957 未在官方指数目录中找到'
         : snapshot.index883957Status === 'snapshot-unavailable'
           ? '883957 行情暂不可用'
           : '883957 映射待核验';
-    const exactTime = snapshot.sourceTimestamp
-      ? new Date(snapshot.sourceTimestamp).toLocaleString()
-      : '时间戳缺失';
+    const shanghai = (time?: string): string => time && Number.isFinite(Date.parse(time))
+      ? new Date(time).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+      : '未知';
+    const times = ['limitUpPool', 'limitDownPool', 'limitUpLadder'].map((id, index) => {
+      const entry = snapshot.endpointStates.find((item) => item.id === id);
+      return `${['涨停', '跌停', '梯队'][index]} ${shanghai(entry?.sourceTimestamp)}`;
+    });
+    const flows = snapshot.capitalFlowAvailable ? snapshot.industryFlows ?? [] : [];
+    const leaders = flows.filter((row) => row.netAmountYi > 0 && row.changePct > 0).slice(0, 3);
+    const candidates = leaders.map((row) => row.industry).join('、');
+    const flowRows = [...flows.filter((f) => f.netAmountYi > 0).slice(0, 3),
+      ...flows.filter((f) => f.netAmountYi < 0).slice(-3).reverse()].map((row) =>
+      `<li><span>${escapeHtml(row.industry)}</span><strong>${row.netAmountYi.toFixed(2)} 亿</strong><small>${row.changePct.toFixed(2)}%</small></li>`).join('');
+    const ice = snapshot.icePoint;
+    const iceLabel = !ice ? '待核验同日收盘价与全 A 涨跌家数'
+      : ice.status !== 'ready' ? '历史样本不足'
+        : ice.signal ? '触发反转' : ice.suppressedByCooldown ? '20 日冷却期'
+          : `未触发 · 冰点${ice.extremeIcePoint ? '✓' : '×'} 广度金叉${ice.breadthReversal ? '✓' : '×'} 指数转强${ice.indexStrength ? '✓' : '×'}`;
     const metric = (label: string, value: string, hint = '') => `
       <div class="china-a-share-metric">
         <span>${escapeHtml(label)}</span>
@@ -171,7 +186,11 @@ export class MarketPanel extends Panel {
         <em class="${item.rankTrend === 'up' ? 'is-up' : item.rankTrend === 'down' ? 'is-down' : ''}">${escapeHtml(item.rankTrend || '—')}</em>
       </li>
     `).join('');
-    const ladder = snapshot.ladderLevels.map((item) => `
+    const exact = snapshot.exactBoards.filter((row) => row.boardNum != null && row.stockCount != null)
+      .sort((a, b) => b.boardNum! - a.boardNum!);
+    const ladder = exact.length ? exact.map((row) =>
+      `<li><span>${number(row.boardNum)} 板</span><strong>${number(row.stockCount)} 家</strong></li>`).join('')
+      : snapshot.ladderLevels.map((item) => `
       <li><span>${escapeHtml(item.label)}</span><strong>${number(item.count)}</strong></li>
     `).join('');
     const topLimitUps = snapshot.limitUpStocks.slice(0, 5).map((item) => `
@@ -180,8 +199,9 @@ export class MarketPanel extends Panel {
         <em>${escapeHtml(item.limitUpReason || '原因未提供')}</em>
       </li>
     `).join('');
+    const boardLabels = new Map([['one', '首板'], ['two', '二板'], ['three', '三板'], ['four', '四板'], ['five_plus', '五板及以上']]);
     const boardStats = snapshot.pageBoards.slice(0, 5).map((item) => `
-      <li><span>${escapeHtml(item.boardLevel)}</span><strong>${number(item.stockCount)}</strong><small>${percent(item.promotionRate)}</small></li>
+      <li><span>${escapeHtml(boardLabels.get(item.boardLevel) ?? item.boardLevel)}</span><strong>${number(item.stockCount)}</strong><small>${percent(item.promotionRate)}</small></li>
     `).join('');
     const endpointAvailable = (id: string): boolean => {
       const state = snapshot.endpointStates.find((item) => item.id === id)?.state;
@@ -215,12 +235,17 @@ export class MarketPanel extends Panel {
           ${metric('涨停池', number(snapshot.limitUpPoolTotal))}
           ${metric('跌停池', number(snapshot.limitDownPoolTotal))}
           ${metric('炸板池', number(snapshot.limitBreakPoolTotal))}
-          ${metric('实际封板家数', number(snapshot.sealedStockCount))}
+          ${metric('统计口径封板', number(snapshot.sealedStockCount))}
           ${metric('封板率', percent(snapshot.sealRate), `打开 ${number(snapshot.openStockCount)} · 触板 ${number(snapshot.touchedLimitUpStockCount)}`)}
         </div>
         <div class="china-a-share-sentiment-grid">
           <div class="china-a-share-sentiment-block">
-            <h4>涨停原因热度（样本）</h4>
+            <h4>行业资金 · 盘后净额</h4>
+            <ul>${flowRows || '<li class="is-empty">暂无当日非零净额</li>'}</ul>
+            <p>${flows.length ? escapeHtml('主线候选 · ' + (candidates || '无') + '（上涨且净流入前三）') : '等待 Tushare 行业数据'}</p>
+          </div>
+          <div class="china-a-share-sentiment-block">
+            <h4>涨停题材 · 每股每项计一次</h4>
             <ul>${reasons || '<li class="is-empty">暂无原因数据</li>'}</ul>
             <p>${escapeHtml(reasonNote)}</p>
           </div>
@@ -229,9 +254,9 @@ export class MarketPanel extends Panel {
             <ul>${hotStocks || '<li class="is-empty">暂无热股数据</li>'}</ul>
           </div>
           <div class="china-a-share-sentiment-block">
-            <h4>连板梯队（展示样本）</h4>
+            <h4>连板梯队 · ${exact.length ? '按实际板数' : '展示样本'}</h4>
             <ul>${ladder || '<li class="is-empty">暂无连板数据</li>'}</ul>
-            <p>各板位最多展示 4 只，不代表全量连板家数。</p>
+            <p>${exact.length ? '按同花顺涨停统计分组' : '天梯列表有展示上限，仅供参考。'}</p>
           </div>
           <div class="china-a-share-sentiment-block">
             <h4>涨停股票样本</h4>
@@ -246,9 +271,11 @@ export class MarketPanel extends Panel {
           <span>883957：${escapeHtml(indexStatus)}</span>
           <span>异动监控：${abnormalCount} 条</span>
           <span>板块目录：行业 ${industryIndexCount} · 概念 ${conceptIndexCount}</span>
-          <span>源数据时间：${escapeHtml(exactTime)}</span>
+          <span>接口就绪时间（北京）· ${escapeHtml(times.join(' · '))}</span>
+          <span>采集 ${escapeHtml(shanghai(snapshot.updatedAt))}</span>
         </div>
-        <div class="china-a-share-sentiment-note">主力资金净流入接口未向外部 API 开放；本面板不推算资金流。涨停原因频次只是题材线索，不等同于已确认的持续主线。</div>
+        <div class="china-a-share-sentiment-note">883957 冰点反转 V2 · ${escapeHtml(iceLabel)}</div>
+        <div class="china-a-share-sentiment-note">${flows.length ? 'Tushare 同花顺行业净额 · 仅反映当日资金和涨幅。' : '行业资金尚未取得。'}涨停原因仅反映样本热度。</div>
       </section>
     `;
   }
@@ -345,6 +372,7 @@ export class MarketPanel extends Panel {
             <span class="global-market-overview-updated"${exactSnapshotTime ? ` title="${escapeHtml(exactSnapshotTime)}"` : ''}>${escapeHtml(updatedLabel)}</span>
           </div>
         </div>
+        <div class="global-market-overview-note">${escapeHtml(summarizeMarketAlignment(sections))}</div>
         <div class="global-market-overview-grid">${sectionsHtml}</div>
         <div class="global-market-overview-note">Selected major indices only; quote coverage is not full-market breadth. The snapshot timestamp is a batch refresh marker, not each index's last trade time; prices may remain unchanged while an exchange is closed.</div>
       </section>

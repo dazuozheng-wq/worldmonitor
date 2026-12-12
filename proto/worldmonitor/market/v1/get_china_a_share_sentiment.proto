@@ -2,8 +2,6 @@ syntax = "proto3";
 
 package worldmonitor.market.v1;
 
-import "sebuf/http/annotations.proto";
-
 message GetChinaAshareSentimentRequest {}
 
 message GetChinaAshareSentimentResponse {
@@ -42,6 +40,23 @@ message GetChinaAshareSentimentResponse {
   bool capital_flow_available = 33;
   string capital_flow_note = 34;
   string source_name = 35;
+  repeated ChinaAshareIndustryFlow industry_flows = 36;
+  ChinaAshareIcePoint ice_point = 37;
+}
+
+message ChinaAshareIndustryFlow {
+  string industry = 1;
+  double net_amount_yi = 2;
+  double change_pct = 3;
+}
+
+message ChinaAshareIcePoint {
+  string status = 1;
+  bool extreme_ice_point = 2;
+  bool breadth_reversal = 3;
+  bool index_strength = 4;
+  bool suppressed_by_cooldown = 5;
+  bool signal = 6;
 }
 
 message ChinaAshareLimitUpReason {

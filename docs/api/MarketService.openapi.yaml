@@ -3156,6 +3156,123 @@ paths:
                                 oneOf:
                                     - $ref: '#/components/schemas/Error'
                                     - $ref: '#/components/schemas/GatewayError'
+    /api/market/v1/get-china-a-share-sentiment:
+        get:
+            tags:
+                - MarketService
+            summary: GetChinaAshareSentiment
+            description: GetChinaAshareSentiment returns Hithink-backed A-share limit-up/down, ladder, hot-stock and abnormal-monitor summaries. It does not infer main-force capital flows or unverified 883957 breadth.
+            operationId: GetChinaAshareSentiment
+            parameters:
+                - name: jmespath
+                  in: query
+                  description: |-
+                    Optional JMESPath expression applied server-side to project or reduce the JSON response before it is returned (mirrors the MCP jmespath argument). Invalid expressions, expressions larger than 1024 UTF-8 bytes, or projections that exceed the 256 KB output cap return HTTP 400 with a {_jmespath_error, original_keys} envelope. Grammar and worked examples: https://www.worldmonitor.app/docs/mcp-jmespath.
+                  required: false
+                  example: "keys(@)"
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: Successful response
+                    content:
+                        application/json:
+                            example:
+                                "abnormalStocks":
+                                    - "endDate": "2026-01-15"
+                                      "monitorLabel": "example"
+                                      "monitorType": 1
+                                      "name": "WorldMonitor Analyst"
+                                      "startDate": "2026-01-15"
+                                "available": true
+                                "availableEndpointCount": 1
+                                "capitalFlowAvailable": true
+                                "capitalFlowNote": "example"
+                            schema:
+                                $ref: '#/components/schemas/GetChinaAshareSentimentResponse'
+                "400":
+                    description: Validation error
+                    content:
+                        application/json:
+                            schema:
+                                oneOf:
+                                    - $ref: '#/components/schemas/ValidationError'
+                                    - $ref: '#/components/schemas/JmespathProjectionError'
+                "401":
+                    description: Missing or invalid API key.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnauthorizedError'
+                "403":
+                    description: API access requires an active subscription (the API key's subscription is inactive or expired).
+                    headers:
+                        X-Billing-Verification:
+                            description: Present when the 403 is a provider-confirmed billing denial; same value as the body `code`.
+                            schema:
+                                type: string
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ForbiddenError'
+                "429":
+                    description: Rate limit exceeded.
+                    headers:
+                        X-RateLimit-Limit:
+                            description: Maximum requests allowed in the active rate-limit window.
+                            schema:
+                                type: string
+                        X-RateLimit-Remaining:
+                            description: Requests remaining in the active rate-limit window.
+                            schema:
+                                type: string
+                        X-RateLimit-Reset:
+                            description: Unix epoch milliseconds when the active rate-limit window resets.
+                            schema:
+                                type: string
+                        Retry-After:
+                            description: Seconds to wait before retrying the request.
+                            schema:
+                                type: string
+                    content:
+                        application/json:
+                            schema:
+                                oneOf:
+                                    - $ref: '#/components/schemas/Error'
+                                    - $ref: '#/components/schemas/RateLimitError'
+                "503":
+                    description: Service unavailable. Billing-verification responses include code and X-Billing-Verification; other gateway infrastructure failures use the generic GatewayError shape.
+                    headers:
+                        Retry-After:
+                            description: Seconds to wait before retrying (1-60).
+                            schema:
+                                type: string
+                        X-Billing-Verification:
+                            description: Billing-verification state that produced this response (matches the body `code`).
+                            schema:
+                                type: string
+                        X-Validation-Mode:
+                            description: Present with value degraded when user API-key validation is temporarily unavailable.
+                            schema:
+                                type: string
+                        X-RateLimit-Mode:
+                            description: Present with value degraded when a fail-closed rate-limit dependency is unavailable.
+                            schema:
+                                type: string
+                    content:
+                        application/json:
+                            schema:
+                                oneOf:
+                                    - $ref: '#/components/schemas/BillingVerificationError'
+                                    - $ref: '#/components/schemas/GatewayError'
+                default:
+                    description: Gateway or handler error response.
+                    content:
+                        application/json:
+                            schema:
+                                oneOf:
+                                    - $ref: '#/components/schemas/Error'
+                                    - $ref: '#/components/schemas/GatewayError'
     /api/market/v1/get-gold-intelligence:
         get:
             tags:
@@ -5470,6 +5587,258 @@ components:
                 pctAbove200d:
                     type: number
                     format: double
+        GetChinaAshareSentimentRequest:
+            type: object
+        GetChinaAshareSentimentResponse:
+            type: object
+            properties:
+                available:
+                    type: boolean
+                partial:
+                    type: boolean
+                marketDate:
+                    type: string
+                updatedAt:
+                    type: string
+                sourceTimestamp:
+                    type: string
+                limitUpPoolTotal:
+                    type: integer
+                    format: int32
+                limitDownPoolTotal:
+                    type: integer
+                    format: int32
+                limitBreakPoolTotal:
+                    type: integer
+                    format: int32
+                sealedStockCount:
+                    type: integer
+                    format: int32
+                openStockCount:
+                    type: integer
+                    format: int32
+                touchedLimitUpStockCount:
+                    type: integer
+                    format: int32
+                sealRate:
+                    type: number
+                    format: double
+                limitUpSampleCount:
+                    type: integer
+                    format: int32
+                limitUpReasons:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ChinaAshareLimitUpReason'
+                limitUpStocks:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ChinaAshareLimitUpStock'
+                hotStocks:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ChinaAshareHotStock'
+                abnormalStocks:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ChinaAshareAbnormalStock'
+                ladderLevels:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ChinaAshareLadderLevel'
+                pageBoards:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ChinaAshareBoardStat'
+                exactBoards:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ChinaAshareExactBoardStat'
+                index883957Available:
+                    type: boolean
+                index883957Status:
+                    type: string
+                index883957Code:
+                    type: string
+                index883957Name:
+                    type: string
+                index883957Price:
+                    type: number
+                    format: double
+                index883957ChangePct:
+                    type: number
+                    format: double
+                availableEndpointCount:
+                    type: integer
+                    format: int32
+                partialEndpointCount:
+                    type: integer
+                    format: int32
+                totalEndpointCount:
+                    type: integer
+                    format: int32
+                endpointStates:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ChinaAshareEndpointState'
+                industryIndexCount:
+                    type: integer
+                    format: int32
+                conceptIndexCount:
+                    type: integer
+                    format: int32
+                capitalFlowAvailable:
+                    type: boolean
+                capitalFlowNote:
+                    type: string
+                sourceName:
+                    type: string
+                industryFlows:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ChinaAshareIndustryFlow'
+                icePoint:
+                    $ref: '#/components/schemas/ChinaAshareIcePoint'
+        ChinaAshareLimitUpReason:
+            type: object
+            properties:
+                reason:
+                    type: string
+                count:
+                    type: integer
+                    format: int32
+        ChinaAshareLimitUpStock:
+            type: object
+            properties:
+                thscode:
+                    type: string
+                ticker:
+                    type: string
+                name:
+                    type: string
+                continueDayCount:
+                    type: integer
+                    format: int32
+                continueDayText:
+                    type: string
+                limitUpReason:
+                    type: string
+                sealMoney:
+                    type: number
+                    format: double
+                limitUpTime:
+                    type: string
+        ChinaAshareHotStock:
+            type: object
+            properties:
+                thscode:
+                    type: string
+                ticker:
+                    type: string
+                name:
+                    type: string
+                rank:
+                    type: integer
+                    format: int32
+                heat:
+                    type: string
+                rankChange:
+                    type: integer
+                    format: int32
+                rankTrend:
+                    type: string
+        ChinaAshareAbnormalStock:
+            type: object
+            properties:
+                thscode:
+                    type: string
+                name:
+                    type: string
+                monitorType:
+                    type: integer
+                    format: int32
+                monitorLabel:
+                    type: string
+                startDate:
+                    type: string
+                endDate:
+                    type: string
+        ChinaAshareLadderLevel:
+            type: object
+            properties:
+                label:
+                    type: string
+                count:
+                    type: integer
+                    format: int32
+        ChinaAshareBoardStat:
+            type: object
+            properties:
+                boardLevel:
+                    type: string
+                stockCount:
+                    type: integer
+                    format: int32
+                promotionRate:
+                    type: number
+                    format: double
+        ChinaAshareExactBoardStat:
+            type: object
+            properties:
+                boardNum:
+                    type: integer
+                    format: int32
+                stockCount:
+                    type: integer
+                    format: int32
+        ChinaAshareEndpointState:
+            type: object
+            properties:
+                id:
+                    type: string
+                state:
+                    type: string
+                sourceTimestamp:
+                    type: string
+                recordCount:
+                    type: integer
+                    format: int32
+                totalCount:
+                    type: integer
+                    format: int32
+                truncated:
+                    type: boolean
+                errorCode:
+                    type: integer
+                    format: int32
+                errorMessage:
+                    type: string
+        ChinaAshareIndustryFlow:
+            type: object
+            properties:
+                industry:
+                    type: string
+                netAmountYi:
+                    type: number
+                    format: double
+                changePct:
+                    type: number
+                    format: double
+        ChinaAshareIcePoint:
+            type: object
+            properties:
+                status:
+                    type: string
+                extremeIcePoint:
+                    type: boolean
+                breadthReversal:
+                    type: boolean
+                indexStrength:
+                    type: boolean
+                suppressedByCooldown:
+                    type: boolean
+                signal:
+                    type: boolean
         GetGoldIntelligenceRequest:
             type: object
         GetGoldIntelligenceResponse:

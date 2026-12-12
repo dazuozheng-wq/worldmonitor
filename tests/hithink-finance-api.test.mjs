@@ -50,6 +50,8 @@ describe('Hithink Finance REST client', () => {
     assert.equal(url.searchParams.get('sort_field'), 'continue_day_cnt');
     assert.equal(url.searchParams.has('apiKey'), false);
     assert.equal(captured.options.headers['X-api-key'], 'test-secret-key');
+    assert.equal(captured.options.redirect, 'error');
+    assert.ok(captured.options.headers['User-Agent']);
     assert.deepEqual(result.data.item, []);
     assert.equal(result.requestId, 'request-1');
   });

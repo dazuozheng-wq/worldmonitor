@@ -23,6 +23,7 @@ describe('Hithink Finance API bundle integration', () => {
     for (const path of [
       'scripts/_hithink-china-market-normalizer.mjs',
       'scripts/_hithink-finance-api.mjs',
+      'scripts/_tushare-industry-flows.mjs',
       'scripts/seed-hithink-china-market.mjs',
     ]) {
       assert.ok(service.watchPatterns.includes(path), `missing Railway watch path: ${path}`);

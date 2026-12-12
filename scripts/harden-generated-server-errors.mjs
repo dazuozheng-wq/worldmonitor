@@ -18,7 +18,7 @@ if (isMainModule(import.meta.url, process.argv[1])) {
   const check = process.argv.includes('--check');
   const root = new URL('../src/generated/server/worldmonitor/', import.meta.url);
   const files = readdirSync(root, { recursive: true })
-    .filter((file) => file.endsWith('/service_server.ts'));
+    .filter((file) => /[\\/]service_server\.ts$/.test(file));
   if (files.length === 0) throw new Error('No generated sebuf servers found');
   for (const file of files) {
     const path = new URL(file, root);

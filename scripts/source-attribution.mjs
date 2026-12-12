@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMainModule } from './lib/main-module.mjs';
 /**
  * Source attribution inventory.
  *
@@ -2416,12 +2417,12 @@ function inventoryMarkerPattern(leadingNewline) {
 
 /** Single source of truth for locating the generated block, shared with the test. */
 export function matchGeneratedAttributionSection(docs) {
-  return docs.match(inventoryMarkerPattern(false))?.[0];
+  return docs.replaceAll('\r\n', '\n').match(inventoryMarkerPattern(false))?.[0];
 }
 
 function updateDocs(rootDir, section) {
   const path = join(rootDir, DOCS_PATH);
-  const current = readFileSync(path, 'utf8');
+  const current = readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
   const markerPattern = inventoryMarkerPattern(true);
   const updated = markerPattern.test(current)
     // Function replacement: `section` is generated from manifest text that can
@@ -2566,6 +2567,6 @@ export function runSourceAttribution({
   return 0;
 }
 
-if (process.argv[1] && process.argv[1].endsWith('scripts/source-attribution.mjs')) {
+if (isMainModule(import.meta.url, process.argv[1])) {
   process.exitCode = runSourceAttribution({ args: process.argv.slice(2) });
 }

@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { summarizeGlobalMarketSnapshot } from '../src/services/market-snapshot-quality.ts';
+import { summarizeGlobalMarketSnapshot, summarizeMarketAlignment } from '../src/services/market-snapshot-quality.ts';
+
+it('compares regional averages without treating missing quotes as unchanged', () => {
+  const group = (...changes: (number | null)[]) => ({
+    benchmarks: changes.map((change) => ({ quote: { price: 10, change } })),
+  });
+  assert.match(summarizeMarketAlignment([group(2, -1), group(1), group(null)]), /同步上涨 · 2 组涨/);
+  assert.match(summarizeMarketAlignment([group(-1), group(1)]), /走势分化/);
+  assert.match(summarizeMarketAlignment([group(-1), group(null)]), /不足/);
+});
 
 describe('summarizeGlobalMarketSnapshot', () => {
   const now = Date.parse('2026-12-12T12:00:00.000Z');

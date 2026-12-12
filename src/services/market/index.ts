@@ -57,6 +57,7 @@ const emptyChinaAshareSentimentFallback: GetChinaAshareSentimentResponse = {
   industryIndexCount: 0,
   conceptIndexCount: 0,
   capitalFlowAvailable: false,
+  industryFlows: [],
   capitalFlowNote: 'External Hithink API does not expose main-force capital-flow endpoints.',
   sourceName: 'Hithink Finance API',
 };

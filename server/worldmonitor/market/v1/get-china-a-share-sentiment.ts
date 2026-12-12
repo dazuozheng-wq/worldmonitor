@@ -4,6 +4,7 @@ import type {
   GetChinaAshareSentimentResponse,
 } from '../../../../src/generated/server/worldmonitor/market/v1/service_server';
 import { getCachedJson } from '../../../_shared/redis';
+import { calculateChinaAshareIcePointSignals } from '../../../../src/services/china-a-share-ice-point-signal';
 
 const SEED_CACHE_KEY = 'market:china-a-share:hithink:v1';
 
@@ -59,6 +60,7 @@ interface SeedPayload {
   capitalFlow?: {
     available?: boolean;
     note?: string;
+    rows?: GetChinaAshareSentimentResponse['industryFlows'];
   };
 }
 
@@ -96,9 +98,28 @@ function emptyUnavailable(): GetChinaAshareSentimentResponse {
     industryIndexCount: 0,
     conceptIndexCount: 0,
     capitalFlowAvailable: false,
+    industryFlows: [],
     capitalFlowNote: 'External Hithink API does not expose main-force capital-flow endpoints.',
     sourceName: 'Hithink Finance API',
   };
+}
+
+export function verifiedIcePoint(history: unknown, date: string, close: number): GetChinaAshareSentimentResponse['icePoint'] {
+  if (!Array.isArray(history) || !date || !Number.isFinite(close) || close <= 0
+    || history[history.length - 1]?.sessionDate !== date || history[history.length - 1]?.indexClose !== close) return;
+  try {
+    for (const row of history) {
+      const observed = new Date(Date.parse(row.observedAt) + 8 * 3600_000);
+      if (observed.toISOString().slice(0, 10) !== row.sessionDate || observed.getUTCHours() < 15
+        || Date.parse(row.fetchedAt) > Date.now() + 300_000 || row.sourceId !== history[0].sourceId) return;
+    }
+    const last = calculateChinaAshareIcePointSignals(history)[history.length - 1];
+    if (!last || last.status === 'invalid-data') return;
+    const { status, extremeIcePoint, breadthReversal, indexStrength, suppressedByCooldown, signal } = last;
+    return { status, extremeIcePoint, breadthReversal, indexStrength, suppressedByCooldown, signal };
+  } catch {
+    return undefined;
+  }
 }
 
 export async function getChinaAshareSentiment(
@@ -108,6 +129,13 @@ export async function getChinaAshareSentiment(
   try {
     const raw = await getCachedJson(SEED_CACHE_KEY, true) as SeedPayload | null;
     if (!raw?.coverage || !raw.summary) return emptyUnavailable();
+    const history = raw.index883957?.available && raw.marketDate
+      ? await getCachedJson('market:china-a-share:883957:verified:v1', true).catch(() => null)
+      : null;
+    const flows = raw.capitalFlow?.available && Array.isArray(raw.capitalFlow.rows)
+      ? raw.capitalFlow.rows.filter((row) => typeof row?.industry === 'string'
+        && Number.isFinite(row.netAmountYi) && Number.isFinite(row.changePct))
+      : [];
 
     return {
       available: raw.coverage.available === true,
@@ -188,7 +216,9 @@ export async function getChinaAshareSentiment(
       })),
       industryIndexCount: optionalNumber(raw.summary.industryIndexCount) ?? 0,
       conceptIndexCount: optionalNumber(raw.summary.conceptIndexCount) ?? 0,
-      capitalFlowAvailable: raw.capitalFlow?.available === true,
+      icePoint: verifiedIcePoint(history, text(raw.marketDate), raw.index883957?.lastPrice ?? 0),
+      industryFlows: flows,
+      capitalFlowAvailable: flows.length > 0,
       capitalFlowNote: text(raw.capitalFlow?.note),
       sourceName: text(raw.sourceName) || 'Hithink Finance API',
     };

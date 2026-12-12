@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { fetchIndustryFlows } from './_tushare-industry-flows.mjs';
 
 import {
   allSettledWithConcurrency,
@@ -20,10 +21,11 @@ loadEnvFile(import.meta.url);
 
 const ENABLED = String(process.env.HITHINK_FINANCE_ENABLED ?? '').trim().toLowerCase() === 'true';
 const CANONICAL_KEY = 'market:china-a-share:hithink:v1';
-const CACHE_TTL_SECONDS = 3 * 60 * 60;
+const CACHE_TTL_SECONDS = 6 * 60 * 60;
 const API_TIMEOUT_MS = 12_000;
 
 if (!ENABLED || !isHithinkFinanceConfigured()) {
+  if (process.argv.includes('--probe')) throw new Error('Hithink probe needs HITHINK_FINANCE_ENABLED=true and HITHINK_FINANCE_API_KEY');
   console.log('SKIP: set HITHINK_FINANCE_ENABLED=true and HITHINK_FINANCE_API_KEY to enable Hithink data collection.');
   process.exit(0);
 }
@@ -189,10 +191,30 @@ async function fetchHithinkChinaMarket() {
 
   const coveredEndpoints = snapshot.coverage.availableEndpointCount
     + snapshot.coverage.partialEndpointCount;
-  if (coveredEndpoints < 4) {
+  if (process.argv.includes('--probe')) {
+    console.table(snapshot.endpoints.map(({ id, state, sourceTimestamp, totalCount, recordCount, errorCode }) =>
+      ({ id, state, sourceTimestamp, totalCount, recordCount, errorCode })));
+    console.log(snapshot.marketDate, snapshot.index883957, snapshot.summary.ladderDate, snapshot.summary.exactBoards);
+    if (!snapshot.index883957.available || !snapshot.summary.ladderLevels.length
+      || !Number.isInteger(snapshot.summary.limitUpPoolTotal) || !Number.isInteger(snapshot.summary.limitDownPoolTotal)
+      || snapshot.endpoints.some((e) => ['limitUpPool', 'limitDownPool', 'limitUpLadder'].includes(e.id)
+        && (!e.sourceTimestamp || e.state === 'unavailable'))) process.exitCode = 1;
+    return snapshot;
+  }
+  if (coveredEndpoints < 4 || !snapshot.marketDate
+    || (snapshot.summary.limitUpPoolTotal === null && snapshot.summary.limitDownPoolTotal === null)) {
     throw new Error(
       `Hithink API returned insufficient usable endpoint coverage: ${coveredEndpoints}/${snapshot.coverage.totalEndpointCount}`,
     );
+  }
+
+  if (process.env.TUSHARE_TOKEN?.trim()) {
+    try {
+      const rows = await fetchIndustryFlows(snapshot.marketDate, process.env.TUSHARE_TOKEN.trim());
+      snapshot.capitalFlow = { available: true, note: 'Tushare · 同花顺行业盘后净额（亿元）', rows };
+    } catch {
+      snapshot.capitalFlow.note = 'Tushare 当日行业资金暂不可用，请检查权限或盘后更新。';
+    }
   }
 
   console.log(
@@ -206,7 +228,8 @@ async function fetchHithinkChinaMarket() {
   return snapshot;
 }
 
-await runSeed('market', 'china-a-share-hithink', CANONICAL_KEY, fetchHithinkChinaMarket, {
+if (process.argv.includes('--probe')) await fetchHithinkChinaMarket();
+else await runSeed('market', 'china-a-share-hithink', CANONICAL_KEY, fetchHithinkChinaMarket, {
   ttlSeconds: CACHE_TTL_SECONDS,
   maxStaleMin: 360,
   fetchPhaseTimeoutMs: 90_000,

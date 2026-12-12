@@ -14,7 +14,7 @@ function safeNumber(value) {
 
 function timestampIso(value) {
   const timestamp = safeNumber(value);
-  if (timestamp === null || timestamp <= 0) return '';
+  if (!Number.isSafeInteger(timestamp) || timestamp < 1e12 || timestamp > 8.64e15) return '';
   return new Date(timestamp).toISOString();
 }
 
@@ -109,9 +109,8 @@ function endpointState(id, result) {
 function groupLimitUpReasons(items) {
   const counts = new Map();
   for (const item of items) {
-    const reason = safeString(item?.limit_up_reason);
-    if (!reason) continue;
-    counts.set(reason, (counts.get(reason) ?? 0) + 1);
+    const tags = safeString(item?.limit_up_reason).split(/[+＋]/).map(safeString).filter(Boolean);
+    for (const tag of new Set(tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   }
   return [...counts.entries()]
     .map(([reason, count]) => ({ reason, count }))
@@ -155,9 +154,10 @@ function normalizeAbnormalStocks(items) {
   })).filter((item) => item.thscode || item.name);
 }
 
-function normalizeLadderLevels(data) {
+function normalizeLadderLevels(data, tradeDate) {
   const items = safeArray(data?.item);
-  const latest = items[0];
+  const date = safeString(tradeDate).replaceAll('-', '');
+  const latest = date && items.find((row) => row?.date === tradeDate || row?.date === date);
   // The ladder endpoint returns dated rows. A failed/empty response is
   // unavailable, not six zero-count board levels.
   if (!latest || !latest.boards || typeof latest.boards !== 'object') {
@@ -172,6 +172,7 @@ function normalizeLadderLevels(data) {
     ['6板', 'six_board'],
     ['7板及以上', 'seven_over'],
   ];
+  if (levels.some(([, key]) => !Array.isArray(boards[key]))) return { date: '', levels: [] };
   return {
     date: safeString(latest?.date),
     levels: levels.map(([label, key]) => ({
@@ -245,12 +246,13 @@ export function buildHithinkChinaMarketSnapshot({ fetchedAt, endpointResults }) 
   const limitUpItems = safeArray(limitUpData?.item);
   const hotStocks = normalizeHotStocks(safeArray(hotListData?.item));
   const abnormalStocks = normalizeAbnormalStocks(safeArray(abnormalData?.item));
-  const ladder = normalizeLadderLevels(ladderData);
+  const ladder = normalizeLadderLevels(ladderData, statistics?.trade_date);
   const timestamps = endpoints
+    .filter(({ id }) => ['limitUpPool', 'limitDownPool', 'limitBreakPool', 'limitUpStatistics'].includes(id))
     .map((entry) => Date.parse(entry.sourceTimestamp))
     .filter((value) => Number.isFinite(value) && value > 0);
   const sourceTimestamp = timestamps.length > 0
-    ? new Date(Math.max(...timestamps)).toISOString()
+    ? new Date(Math.min(...timestamps)).toISOString()
     : '';
 
   // Only the statistics endpoint's trade_date identifies the session.
@@ -261,8 +263,9 @@ export function buildHithinkChinaMarketSnapshot({ fetchedAt, endpointResults }) 
 
   const catalog = resolveHithink883957IndexCode(endpointResults.specialIndexCatalog);
   const indexQuoteResult = endpointResults.index883957Snapshot;
-  const indexQuote = indexQuoteResult?.ok
-    ? safeArray(indexQuoteResult.data?.item).find((item) => safeString(item?.thscode).toUpperCase() === catalog.thscode)
+  const indexQuote = catalog.status === 'resolved' && indexQuoteResult?.ok
+    ? safeArray(indexQuoteResult.data?.item).find((item) => safeString(item?.thscode).toUpperCase() === catalog.thscode
+      && safeNumber(item?.last_price) > 0)
     : null;
   const index883957Status = catalog.status === 'resolved'
     ? indexQuote
@@ -292,7 +295,7 @@ export function buildHithinkChinaMarketSnapshot({ fetchedAt, endpointResults }) 
       totalEndpointCount,
       available: availableEndpointCount + partialEndpointCount > 0,
       partial: availableEndpointCount + partialEndpointCount < totalEndpointCount
-        || partialEndpointCount > 0,
+        || partialEndpointCount > 0 || !ladder.levels.length || !indexQuote,
     },
     endpoints,
     summary: {

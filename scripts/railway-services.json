@@ -1320,6 +1320,7 @@
       "scripts/_env-file.mjs",
       "scripts/_hithink-china-market-normalizer.mjs",
       "scripts/_hithink-finance-api.mjs",
+      "scripts/_tushare-industry-flows.mjs",
       "scripts/_last-failure.mjs",
       "scripts/_proxy-utils.cjs",
       "scripts/_seed-contract.mjs",

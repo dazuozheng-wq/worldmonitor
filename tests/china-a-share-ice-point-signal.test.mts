@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { verifiedIcePoint } from '../server/worldmonitor/market/v1/get-china-a-share-sentiment.ts';
 
 import {
   CHINA_A_SHARE_INDEX_CODE,
@@ -54,6 +55,19 @@ function buildReversalSeries(): ChinaAshareDailySnapshot[] {
 }
 
 describe('China all-A-share 883957 ice-point signal', () => {
+  it('requires a matching session, verified universe and closing observation for the RPC', () => {
+    const rows = buildReversalSeries().slice(0, 21);
+    const last = rows[20]!;
+    const read = () => verifiedIcePoint(rows, last.sessionDate, last.indexClose!);
+    assert.equal(read()?.signal, true);
+    assert.equal(verifiedIcePoint(rows, last.sessionDate, 999), undefined);
+    assert.equal(verifiedIcePoint(rows, '2026-01-01', last.indexClose!), undefined);
+    last.universeVerified = false;
+    assert.equal(read(), undefined);
+    last.universeVerified = true;
+    last.observedAt = last.sessionDate + 'T14:59:00+08:00';
+    assert.equal(read(), undefined);
+  });
   it('requires an explicitly verified Shanghai/Shenzhen/Beijing all-A-share source', () => {
     const wrongScope = snapshot(0, { marketScope: 'shanghai-composite-only' });
     const unverified = snapshot(0, { universeVerified: false });

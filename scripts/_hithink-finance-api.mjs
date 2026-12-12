@@ -80,8 +80,10 @@ export async function fetchHithinkApi(path, params = {}, options = {}) {
   try {
     response = await fetchImpl(url.toString(), {
       method: 'GET',
+      redirect: 'error',
       headers: {
         Accept: 'application/json',
+        'User-Agent': 'WorldMonitor/1.0',
         'X-api-key': apiKey.trim(),
       },
       signal: AbortSignal.timeout(timeoutMs),
