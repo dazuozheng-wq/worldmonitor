@@ -40,6 +40,12 @@ function renderResearchHub(): string {
       evidence: '需要 HITHINK_FINANCE_API_KEY、接口权限和真实请求验收',
     },
     {
+      name: '行业 / 概念板块轮动',
+      state: 'gated' as const,
+      detail: '行业与概念指数目录已有采集基础，但板块行情快照、涨跌排名和持续主线识别尚未完成。',
+      evidence: '需按同一交易日批量取指数行情，校验样本覆盖后再展示领涨 / 领跌榜',
+    },
+    {
       name: 'Tushare 行业资金统计',
       state: 'configured' as const,
       detail: '行业净额为供应商统计值，不是交易所确认的主力资金净流入。',
@@ -48,13 +54,13 @@ function renderResearchHub(): string {
     {
       name: '883957 沪深京全 A 广度',
       state: 'gated' as const,
-      detail: '不能用上证指数、精选股票或不同市场口径拼接替代全 A 涨跌家数。',
+      detail: '全市场分页聚合器与测试已存在，但尚未启用定时采集，也未证明其证券范围等同 883957。',
       evidence: '须核验 883957 精确代码、同日涨跌平家数，并与同花顺至少 10 个交易日交叉核对',
     },
     {
       name: 'A 股历史日线',
       state: 'gated' as const,
-      detail: '已识别官方日线历史数据下载路线；当前不能据此宣称已下载或已完成回测。',
+      detail: '官方全市场 Parquet 日线与复权事件下载路线已识别；当前尚未完成下载、入库和回测。',
       evidence: '需验证复权因子、停复牌、新股、退市股、历史成分和数据授权',
     },
   ];
