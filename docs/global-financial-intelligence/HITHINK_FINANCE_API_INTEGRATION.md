@@ -116,37 +116,58 @@ verified net buying.
 
 Implemented in this branch:
 
-- a pure 883957 V2 daily signal engine preserving the strict rules:
-  P = rise / (rise + fall), B = MA(P, 3), S = MA(B, 3),
-  LLV(B, 15) < 15, CROSS(B, S), index close above prior close and MA5,
-  MA5 rising, followed by a 20-session duplicate filter;
-- input validation for the exact Shanghai/Shenzhen/Beijing scope, 883957 code,
-  source timestamps, counts and optional universe reconciliation;
-- a paginated Hithink snapshot normalizer that returns a candidate observation
-  but deliberately sets `universeVerified=false` and `indexClose=null`.
+- the official `Hithink-Tech-Org/Financial-API` repository is pinned as a Git
+  submodule at `integrations/hithink-finance-api`, commit
+  `850d0e70d592163a0e2a1b62347a75214f2a11f8`;
+- a server-side REST client sends `HITHINK_FINANCE_API_KEY` only in the
+  `X-api-key` header; the key is never exposed to browser code;
+- an opt-in market-backup seeder collects the limit-up, limit-down, limit-break,
+  limit-up ladder, limit-up statistics, hot-stock list, abnormal-monitor list,
+  and special/industry/concept index catalogues;
+- the seeder resolves 883957 only from the official `tszs` index catalogue and
+  requests its snapshot only when one exact matching `thscode` is found;
+- the new MarketService RPC reads the cached payload, and the Markets panel now
+  displays A-share short-term sentiment, ladder samples, hot stocks, limit-up
+  reason frequency, promotion statistics and 883957 mapping status;
+- refresh is opt-in and defaults to a two-hour interval. The pool endpoints
+  request one page of up to 200 rows and mark the result partial when the source
+  reports more pages;
+- the strict 883957 V2 daily signal engine and its source-validation tests remain
+  separate from this sentiment panel.
 
 Not yet implemented or verified:
 
-- no Hithink API Key has been supplied or tested;
+- no Hithink API Key has been supplied or tested, so the new panel will remain
+  in its not-connected state until the server environment is configured;
 - no live Hithink request has been made from this repository;
-- 883957 has not yet been confirmed in the index catalogue;
-- the live snapshot aggregator is not connected to a server-side scheduled
-  seeder, Redis cache, RPC or dashboard panel;
+- the exact 883957 `thscode` has not yet been confirmed by a live catalogue
+  response;
+- industry and concept catalogues are collected as reference data, but live
+  sector-index quote ranking / sustained-mainline classification is not yet
+  wired into the panel;
+- the full-market snapshot paginator is covered by fixtures but is not enabled
+  in the scheduled seeder. Its request volume and exact equivalence with the
+  883957 universe must be checked before it can be used for breadth;
 - no historical 883957 cross-check or strategy backtest has been run;
 - no main-force capital-flow integration is available from this external API.
 
 ## 7. Required gates before enabling alerts
 
 1. Confirm the account's API Key, capability permission and applicable pricing
-   / usage terms in the official account page.
-2. Perform a small authenticated request, then test full-market pagination.
-3. Confirm the exact 883957 thscode from the index catalogue.
-4. Compare the API-derived rise/fall/unchanged counts with the user's
-   Tonghuashun 883957 RISECOUNT/FALLCOUNT for at least 10 matching completed
-   sessions; investigate every mismatch.
-5. Confirm the historical universe, suspended-stock treatment, ex-date logic,
+   / usage terms in the official account page. The public repository does not
+   establish a free quota or a redistribution licence.
+2. Set `HITHINK_FINANCE_API_KEY` on the server and set
+   `HITHINK_FINANCE_ENABLED=true` only after reviewing the expected request
+   cadence (about 10-11 requests per refresh, every two hours by default).
+3. Perform a small authenticated request and verify each enabled endpoint's
+   permission and source timestamp.
+4. Confirm the exact 883957 thscode from the official index catalogue.
+5. Before enabling full-market breadth, compare API-derived rise/fall/unchanged
+   counts with Tonghuashun 883957 RISECOUNT/FALLCOUNT for at least 10 matching
+   completed sessions; investigate every mismatch.
+6. Confirm the historical universe, suspended-stock treatment, ex-date logic,
    and data revision policy.
-6. Only after these checks may the adapter set `universeVerified=true` and
-   join the breadth record with the exact 883957 close.
-7. Run fixture tests, typecheck, lint, and a reproducible historical validation
+7. Only after these checks may the breadth adapter set `universeVerified=true`
+   and join the breadth record with the exact 883957 close.
+8. Run fixture tests, typecheck, lint, and reproducible historical validation
    before enabling production alerts.
