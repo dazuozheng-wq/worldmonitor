@@ -264,6 +264,13 @@ Only after checking your Hithink account's permissions and usage terms, set
 two hours (about 10–11 API requests per refresh). The key remains server-side;
 it is never sent to browser code.
 
+For Railway deployments, put `HITHINK_FINANCE_API_KEY` on the existing
+market-backup seeder service only. Make `HITHINK_FINANCE_ENABLED=true`
+available to both that seeder and the World Monitor API/web service (or set
+the flag as a shared project variable), so the API health endpoints include
+the Hithink seed in freshness checks without exposing the API Key to the web
+service.
+
 The official API repository is pinned as a Git submodule. If you cloned without
 submodules, run `git submodule update --init --recursive`.
 
