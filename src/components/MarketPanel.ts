@@ -33,6 +33,7 @@ import {
   buildGlobalMarketOverviewSections,
   GLOBAL_MARKET_BENCHMARK_SYMBOL_SET,
 } from '@/config/global-market-benchmarks';
+import { summarizeGlobalMarketSnapshot } from '@/services/market-snapshot-quality';
 import '../styles/global-market-overview.css';
 
 // Not in the `common` namespace on purpose: `common` ships whole inside the
@@ -106,10 +107,48 @@ export class MarketPanel extends Panel {
 
   private _renderGlobalMarketOverview(): string {
     const sections = buildGlobalMarketOverviewSections(this._markets);
-    const parsedAsOf = this._asOf ? Date.parse(this._asOf) : NaN;
-    const asOfLabel = Number.isFinite(parsedAsOf) && parsedAsOf > 0
-      ? new Date(parsedAsOf).toLocaleString()
-      : 'Selected major indices';
+    const snapshot = summarizeGlobalMarketSnapshot(sections, this._asOf);
+    const coverageLabel = snapshot.missingCount > 0
+      ? t('components.globalMarket.quoteCoverageWithMissing', {
+        defaultValue: 'Quotes {{available}}/{{total}} · {{missing}} unavailable',
+        available: snapshot.availableCount,
+        total: snapshot.totalCount,
+        missing: snapshot.missingCount,
+      })
+      : t('components.globalMarket.quoteCoverage', {
+        defaultValue: 'Quotes {{available}}/{{total}}',
+        available: snapshot.availableCount,
+        total: snapshot.totalCount,
+      });
+    const ageLabel = snapshot.ageMs === null
+      ? t('components.globalMarket.snapshotTimeUnavailable', { defaultValue: 'Snapshot time unavailable' })
+      : snapshot.ageMs < 60_000
+        ? t('components.panelFreshness.time.justNow', { defaultValue: 'just now' })
+        : snapshot.ageMs < 3_600_000
+          ? t('components.panelFreshness.time.compactMinutes', {
+            defaultValue: '{{count}}m',
+            count: Math.floor(snapshot.ageMs / 60_000),
+          })
+          : snapshot.ageMs < 86_400_000
+            ? t('components.panelFreshness.time.compactHours', {
+              defaultValue: '{{count}}h',
+              count: Math.floor(snapshot.ageMs / 3_600_000),
+            })
+            : t('components.panelFreshness.time.compactDays', {
+              defaultValue: '{{count}}d',
+              count: Math.floor(snapshot.ageMs / 86_400_000),
+            });
+    const updatedLabel = snapshot.ageMs === null
+      ? ageLabel
+      : snapshot.ageMs < 60_000
+        ? ageLabel
+        : t('components.globalMarket.snapshotUpdated', {
+          defaultValue: 'Updated {{age}} ago',
+          age: ageLabel,
+        });
+    const exactSnapshotTime = snapshot.asOfMs === null
+      ? ''
+      : new Date(snapshot.asOfMs).toLocaleString();
     const sectionsHtml = sections.map((section) => {
       const rows = section.benchmarks.map((benchmark) => {
         const quote = benchmark.quote;
@@ -153,10 +192,13 @@ export class MarketPanel extends Panel {
       <section class="global-market-overview" aria-label="Global market benchmarks">
         <div class="global-market-overview-heading">
           <span class="global-market-overview-title">Global benchmarks</span>
-          <span class="global-market-overview-asof">${escapeHtml(asOfLabel)}</span>
+          <div class="global-market-overview-status">
+            <span class="global-market-overview-coverage">${escapeHtml(coverageLabel)}</span>
+            <span class="global-market-overview-updated"${exactSnapshotTime ? ` title="${escapeHtml(exactSnapshotTime)}"` : ''}>${escapeHtml(updatedLabel)}</span>
+          </div>
         </div>
         <div class="global-market-overview-grid">${sectionsHtml}</div>
-        <div class="global-market-overview-note">Selected major indices only; this is not a full-market breadth measure.</div>
+        <div class="global-market-overview-note">Selected major indices only; quote coverage is not full-market breadth. The snapshot timestamp is a batch refresh marker, not each index's last trade time; prices may remain unchanged while an exchange is closed.</div>
       </section>
     `;
   }
