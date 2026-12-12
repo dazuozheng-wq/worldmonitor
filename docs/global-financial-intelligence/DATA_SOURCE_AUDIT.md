@@ -117,3 +117,25 @@ this unverified candidate.
 See [HITHINK_FINANCE_API_INTEGRATION.md](HITHINK_FINANCE_API_INTEGRATION.md)
 for the full source review and production gates. No API Key, live request,
 historical comparison, or backtest has been completed in this environment.
+
+## Hithink API runtime integration update
+
+The official repository is pinned as a submodule at
+`integrations/hithink-finance-api`. A server-only REST client and an opt-in
+two-hour seeder now publish a normalized A-share sentiment payload to
+`market:china-a-share:hithink:v1`. The Markets panel reads it through a new
+MarketService RPC; no Hithink API Key is sent to the browser.
+
+Collected endpoints: limit-up/down/break pools, 30-session limit-up ladder,
+limit-up statistics, daily hot-stock list, current abnormal-monitor list,
+special-index catalogue, industry catalogue and concept catalogue. The seeder
+also attempts an 883957 index snapshot only after an exact match is returned
+from the special-index catalogue. Pool pages are capped at 200 rows and are
+marked partial if the provider reports additional pages.
+
+This does not yet constitute a verified 883957 breadth feed. Full-market
+snapshot pagination is fixture-tested but not scheduled, industry/concept
+price ranking is not yet wired, and no live API Key or authenticated request
+has been tested. The provider's public docs do not establish a free quota.
+Main-force capital-flow endpoints are not externally accessible through this
+API and are not inferred.
