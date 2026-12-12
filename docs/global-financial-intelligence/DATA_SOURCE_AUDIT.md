@@ -122,7 +122,7 @@ historical comparison, or backtest has been completed in this environment.
 
 The official repository is pinned as a submodule at
 `integrations/hithink-finance-api`. A server-only REST client and an opt-in
-two-hour seeder now publish a normalized A-share sentiment payload to
+30-minute member of `seed-bundle-market-backup` now publish a normalized A-share sentiment payload to
 `market:china-a-share:hithink:v1`. The Markets panel reads it through a new
 MarketService RPC; no Hithink API Key is sent to the browser.
 
