@@ -158,7 +158,8 @@ export class MarketPanel extends Panel {
       snapshot.totalEndpointCount,
     );
     const coverage = `${endpointSummary.covered}/${endpointSummary.total} 接口可用`;
-    const hasEndpointGaps = endpointSummary.partial > 0
+    const hasEndpointGaps = snapshot.partial
+      || endpointSummary.partial > 0
       || endpointSummary.unavailable > 0
       || endpointSummary.unknown > 0;
     const stateLabel = hasEndpointGaps ? '部分可用' : '接口正常';
