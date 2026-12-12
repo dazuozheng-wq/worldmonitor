@@ -211,6 +211,11 @@ test('catalog cards distinguish origin from coverage for BBC, NDTV, and Reuters'
     geography,
   );
   const byName = new Map(catalog.map((row) => [row.displayName, row]));
+  for (const host of ['api.tushare.pro', 'fuyao.aicubes.cn']) {
+    const dataSource = catalog.find((row) => row.hosts.includes(host));
+    assert.equal(dataSource?.domainId, 'finance');
+    assert.equal(dataSource.originCountry, 'CN');
+  }
 
   assert.ok(!catalog.some((row) => row.displayName === 'Google News'));
   assert.ok(!catalog.some((row) => /FeedBurner/i.test(row.displayName)));

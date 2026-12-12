@@ -688,6 +688,126 @@ export interface BreadthSnapshot {
   pctAbove200d?: number;
 }
 
+export interface GetChinaAshareSentimentRequest {
+}
+
+export interface GetChinaAshareSentimentResponse {
+  available: boolean;
+  partial: boolean;
+  marketDate: string;
+  updatedAt: string;
+  sourceTimestamp: string;
+  limitUpPoolTotal?: number;
+  limitDownPoolTotal?: number;
+  limitBreakPoolTotal?: number;
+  sealedStockCount?: number;
+  openStockCount?: number;
+  touchedLimitUpStockCount?: number;
+  sealRate?: number;
+  limitUpSampleCount: number;
+  limitUpReasons: ChinaAshareLimitUpReason[];
+  limitUpStocks: ChinaAshareLimitUpStock[];
+  hotStocks: ChinaAshareHotStock[];
+  abnormalStocks: ChinaAshareAbnormalStock[];
+  ladderLevels: ChinaAshareLadderLevel[];
+  pageBoards: ChinaAshareBoardStat[];
+  exactBoards: ChinaAshareExactBoardStat[];
+  index883957Available: boolean;
+  index883957Status: string;
+  index883957Code: string;
+  index883957Name: string;
+  index883957Price?: number;
+  index883957ChangePct?: number;
+  availableEndpointCount: number;
+  partialEndpointCount: number;
+  totalEndpointCount: number;
+  endpointStates: ChinaAshareEndpointState[];
+  industryIndexCount: number;
+  conceptIndexCount: number;
+  capitalFlowAvailable: boolean;
+  capitalFlowNote: string;
+  sourceName: string;
+  industryFlows: ChinaAshareIndustryFlow[];
+  icePoint?: ChinaAshareIcePoint;
+}
+
+export interface ChinaAshareLimitUpReason {
+  reason: string;
+  count: number;
+}
+
+export interface ChinaAshareLimitUpStock {
+  thscode: string;
+  ticker: string;
+  name: string;
+  continueDayCount?: number;
+  continueDayText: string;
+  limitUpReason: string;
+  sealMoney?: number;
+  limitUpTime: string;
+}
+
+export interface ChinaAshareHotStock {
+  thscode: string;
+  ticker: string;
+  name: string;
+  rank?: number;
+  heat: string;
+  rankChange?: number;
+  rankTrend: string;
+}
+
+export interface ChinaAshareAbnormalStock {
+  thscode: string;
+  name: string;
+  monitorType?: number;
+  monitorLabel: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface ChinaAshareLadderLevel {
+  label: string;
+  count: number;
+}
+
+export interface ChinaAshareBoardStat {
+  boardLevel: string;
+  stockCount?: number;
+  promotionRate?: number;
+}
+
+export interface ChinaAshareExactBoardStat {
+  boardNum?: number;
+  stockCount?: number;
+}
+
+export interface ChinaAshareEndpointState {
+  id: string;
+  state: string;
+  sourceTimestamp: string;
+  recordCount: number;
+  totalCount?: number;
+  truncated: boolean;
+  errorCode?: number;
+  errorMessage: string;
+}
+
+export interface ChinaAshareIndustryFlow {
+  industry: string;
+  netAmountYi: number;
+  changePct: number;
+}
+
+export interface ChinaAshareIcePoint {
+  status: string;
+  extremeIcePoint: boolean;
+  breadthReversal: boolean;
+  indexStrength: boolean;
+  suppressedByCooldown: boolean;
+  signal: boolean;
+}
+
 export interface GetGoldIntelligenceRequest {
 }
 
@@ -916,6 +1036,7 @@ export interface MarketServiceHandler {
   getCotPositioning(ctx: ServerContext, req: GetCotPositioningRequest): Promise<GetCotPositioningResponse>;
   getInsiderTransactions(ctx: ServerContext, req: GetInsiderTransactionsRequest): Promise<GetInsiderTransactionsResponse>;
   getMarketBreadthHistory(ctx: ServerContext, req: GetMarketBreadthHistoryRequest): Promise<GetMarketBreadthHistoryResponse>;
+  getChinaAshareSentiment(ctx: ServerContext, req: GetChinaAshareSentimentRequest): Promise<GetChinaAshareSentimentResponse>;
   getGoldIntelligence(ctx: ServerContext, req: GetGoldIntelligenceRequest): Promise<GetGoldIntelligenceResponse>;
   getHyperliquidFlow(ctx: ServerContext, req: GetHyperliquidFlowRequest): Promise<GetHyperliquidFlowResponse>;
 }
@@ -1951,6 +2072,43 @@ export function createMarketServiceRoutes(
 
           const result = await handler.getMarketBreadthHistory(ctx, body);
           return new Response(JSON.stringify(result as GetMarketBreadthHistoryResponse), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        } catch (err: unknown) {
+          if (err instanceof ValidationError) {
+            return new Response(JSON.stringify({ violations: err.violations }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          if (options?.onError) {
+            return options.onError(err, req);
+          }
+          const message = "Internal server error";
+          return new Response(JSON.stringify({ message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/market/v1/get-china-a-share-sentiment",
+      handler: async (req: Request): Promise<Response> => {
+        try {
+          const pathParams: Record<string, string> = {};
+          const body = {} as GetChinaAshareSentimentRequest;
+
+          const ctx: ServerContext = {
+            request: req,
+            pathParams,
+            headers: Object.fromEntries(req.headers.entries()),
+          };
+
+          const result = await handler.getChinaAshareSentiment(ctx, body);
+          return new Response(JSON.stringify(result as GetChinaAshareSentimentResponse), {
             status: 200,
             headers: { "Content-Type": "application/json" },
           });

@@ -175,6 +175,7 @@ export const DOCS_PAGE_DATES: Record<string, { datePublished: string; dateModifi
   "api-reference/maritimeservice/listukmtoincidents": {"datePublished":"2026-02-20","dateModified":"2026-11-27"},
   "api-reference/marketservice/analyzestock": {"datePublished":"2026-02-20","dateModified":"2026-12-06"},
   "api-reference/marketservice/backteststock": {"datePublished":"2026-02-20","dateModified":"2026-12-06"},
+  "api-reference/marketservice/getchinaasharesentiment": {"datePublished":"2026-02-20","dateModified":"2026-12-06"},
   "api-reference/marketservice/getcotpositioning": {"datePublished":"2026-02-20","dateModified":"2026-12-06"},
   "api-reference/marketservice/getcountrystockindex": {"datePublished":"2026-02-20","dateModified":"2026-12-06"},
   "api-reference/marketservice/getfeargreedindex": {"datePublished":"2026-02-20","dateModified":"2026-12-06"},

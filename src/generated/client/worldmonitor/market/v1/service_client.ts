@@ -688,6 +688,126 @@ export interface BreadthSnapshot {
   pctAbove200d?: number;
 }
 
+export interface GetChinaAshareSentimentRequest {
+}
+
+export interface GetChinaAshareSentimentResponse {
+  available: boolean;
+  partial: boolean;
+  marketDate: string;
+  updatedAt: string;
+  sourceTimestamp: string;
+  limitUpPoolTotal?: number;
+  limitDownPoolTotal?: number;
+  limitBreakPoolTotal?: number;
+  sealedStockCount?: number;
+  openStockCount?: number;
+  touchedLimitUpStockCount?: number;
+  sealRate?: number;
+  limitUpSampleCount: number;
+  limitUpReasons: ChinaAshareLimitUpReason[];
+  limitUpStocks: ChinaAshareLimitUpStock[];
+  hotStocks: ChinaAshareHotStock[];
+  abnormalStocks: ChinaAshareAbnormalStock[];
+  ladderLevels: ChinaAshareLadderLevel[];
+  pageBoards: ChinaAshareBoardStat[];
+  exactBoards: ChinaAshareExactBoardStat[];
+  index883957Available: boolean;
+  index883957Status: string;
+  index883957Code: string;
+  index883957Name: string;
+  index883957Price?: number;
+  index883957ChangePct?: number;
+  availableEndpointCount: number;
+  partialEndpointCount: number;
+  totalEndpointCount: number;
+  endpointStates: ChinaAshareEndpointState[];
+  industryIndexCount: number;
+  conceptIndexCount: number;
+  capitalFlowAvailable: boolean;
+  capitalFlowNote: string;
+  sourceName: string;
+  industryFlows: ChinaAshareIndustryFlow[];
+  icePoint?: ChinaAshareIcePoint;
+}
+
+export interface ChinaAshareLimitUpReason {
+  reason: string;
+  count: number;
+}
+
+export interface ChinaAshareLimitUpStock {
+  thscode: string;
+  ticker: string;
+  name: string;
+  continueDayCount?: number;
+  continueDayText: string;
+  limitUpReason: string;
+  sealMoney?: number;
+  limitUpTime: string;
+}
+
+export interface ChinaAshareHotStock {
+  thscode: string;
+  ticker: string;
+  name: string;
+  rank?: number;
+  heat: string;
+  rankChange?: number;
+  rankTrend: string;
+}
+
+export interface ChinaAshareAbnormalStock {
+  thscode: string;
+  name: string;
+  monitorType?: number;
+  monitorLabel: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface ChinaAshareLadderLevel {
+  label: string;
+  count: number;
+}
+
+export interface ChinaAshareBoardStat {
+  boardLevel: string;
+  stockCount?: number;
+  promotionRate?: number;
+}
+
+export interface ChinaAshareExactBoardStat {
+  boardNum?: number;
+  stockCount?: number;
+}
+
+export interface ChinaAshareEndpointState {
+  id: string;
+  state: string;
+  sourceTimestamp: string;
+  recordCount: number;
+  totalCount?: number;
+  truncated: boolean;
+  errorCode?: number;
+  errorMessage: string;
+}
+
+export interface ChinaAshareIndustryFlow {
+  industry: string;
+  netAmountYi: number;
+  changePct: number;
+}
+
+export interface ChinaAshareIcePoint {
+  status: string;
+  extremeIcePoint: boolean;
+  breadthReversal: boolean;
+  indexStrength: boolean;
+  suppressedByCooldown: boolean;
+  signal: boolean;
+}
+
 export interface GetGoldIntelligenceRequest {
 }
 
@@ -1484,6 +1604,29 @@ export class MarketServiceClient {
     }
 
     return await resp.json() as GetMarketBreadthHistoryResponse;
+  }
+
+  async getChinaAshareSentiment(_req: GetChinaAshareSentimentRequest, options?: MarketServiceCallOptions): Promise<GetChinaAshareSentimentResponse> {
+    let path = "/api/market/v1/get-china-a-share-sentiment";
+    const url = this.baseURL + path;
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...this.defaultHeaders,
+      ...options?.headers,
+    };
+
+    const resp = await this.fetchFn(url, {
+      method: "GET",
+      headers,
+      signal: options?.signal,
+    });
+
+    if (!resp.ok) {
+      return this.handleError(resp);
+    }
+
+    return await resp.json() as GetChinaAshareSentimentResponse;
   }
 
   async getGoldIntelligence(_req: GetGoldIntelligenceRequest, options?: MarketServiceCallOptions): Promise<GetGoldIntelligenceResponse> {

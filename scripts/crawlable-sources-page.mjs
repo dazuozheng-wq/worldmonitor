@@ -115,6 +115,8 @@ const SOURCE_DOMAIN_OVERRIDES = new Map([
   ['OpenStreetMap (via QLever)', 'infrastructure'],
   ['PNNL Global Data Center Environmental Footprint and Heat Island Dataset (451 Research by S&P Global)', 'infrastructure'],
   ['fawazahmed0 currency-api', 'finance'],
+  ['api.tushare.pro', 'finance'],
+  ['fuyao.aicubes.cn', 'finance'],
   ['ammancity.gov.jo', 'finance'],
   ['data.1212.mn', 'finance'],
   ['datos.odepa.gob.cl', 'finance'],

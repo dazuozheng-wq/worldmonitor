@@ -100,6 +100,9 @@ const SEED_DOMAINS = {
   // Same halving rule against /api/health's 180min budget; the bundle polls
   // this member hourly, so 90min still tolerates one missed run.
   'market:china-stock-connect': { key: 'seed-meta:market:china-stock-connect', intervalMin: 90 },
+  ...(String(process.env.HITHINK_FINANCE_ENABLED ?? '').trim().toLowerCase() === 'true'
+    ? { 'market:china-a-share-hithink': { key: 'seed-meta:market:china-a-share-hithink', intervalMin: 180 } }
+    : {}),
   'market:gulf-quotes':       { key: 'seed-meta:market:gulf-quotes',       intervalMin: 15 },
   'market:stablecoins':       { key: 'seed-meta:market:stablecoins',       intervalMin: 30 },
   'shared:fx-rates':          { key: 'seed-meta:shared:fx-rates',          intervalMin: 1800 }, // 60h staleness budget in api/health.js

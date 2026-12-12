@@ -543,6 +543,8 @@ const HOST_ORIGINS = Object.freeze({
   'api.travelpayouts.com': 'CY',
   'api.tzevaadom.co.il': 'IL',
   'api.waqi.info': 'CN',
+  'api.tushare.pro': 'CN',
+  'fuyao.aicubes.cn': 'CN',
   'api.windy.com': 'CZ',
   'api.x.com': 'US',
   'archive-api.open-meteo.com': 'DE',

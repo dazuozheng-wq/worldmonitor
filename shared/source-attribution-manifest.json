@@ -1697,6 +1697,20 @@
       ]
     },
     {
+      "host": "api.tushare.pro",
+      "provider": "api.tushare.pro",
+      "kind": "structured",
+      "observed": true,
+      "license": "Provider terms for this upstream API/dataset; verify before redistribution",
+      "attribution": "Credit api.tushare.pro and link to the original upstream API/dataset.",
+      "status": "terms-review",
+      "references": [
+        {
+          "path": "scripts/_tushare-industry-flows.mjs"
+        }
+      ]
+    },
+    {
       "host": "api.typesafe.ai",
       "provider": "api.typesafe.ai",
       "kind": "structured",
@@ -6507,6 +6521,20 @@
       "references": [
         {
           "path": "scripts/shared/news-catalog.json"
+        }
+      ]
+    },
+    {
+      "host": "fuyao.aicubes.cn",
+      "provider": "fuyao.aicubes.cn",
+      "kind": "structured",
+      "observed": true,
+      "license": "Provider terms for this upstream API/dataset; verify before redistribution",
+      "attribution": "Credit fuyao.aicubes.cn and link to the original upstream API/dataset.",
+      "status": "terms-review",
+      "references": [
+        {
+          "path": "scripts/_hithink-finance-api.mjs"
         }
       ]
     },
