@@ -1282,6 +1282,9 @@ const SEED_META = {
   chinaReleaseCalendar: { key: 'seed-meta:economic:china-release-calendar', maxStaleMin: 4_320 },
   chinaCorporateDisclosures: { key: 'seed-meta:market:china-corporate-disclosures', maxStaleMin: 180 },
   chinaStockConnect: { key: 'seed-meta:market:china-stock-connect', maxStaleMin: 180 },
+  ...(String(process.env.HITHINK_FINANCE_ENABLED ?? '').trim().toLowerCase() === 'true'
+    ? { chinaAshareHithink: { key: 'seed-meta:market:china-a-share-hithink', maxStaleMin: 360, minRecordCount: 1 } }
+    : {}),
   // seed-no2-activity daily cron `20 6 * * *` (#9722); 4320 = 3x cadence.
   no2Activity: {
     key: 'seed-meta:economic:no2-activity',
