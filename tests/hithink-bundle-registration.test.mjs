@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
-
-const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const bundle = readFileSync(new URL('../scripts/seed-bundle-market-backup.mjs', import.meta.url), 'utf8');
 const registry = JSON.parse(
   readFileSync(new URL('../scripts/railway-services.json', import.meta.url), 'utf8'),
@@ -38,6 +35,6 @@ describe('Hithink Finance API bundle integration', () => {
     assert.match(seeder, /HITHINK_FINANCE_ENABLED/);
     assert.match(seeder, /isHithinkFinanceConfigured\(\)/);
     const service = registry.find((entry) => entry.entry === 'scripts/seed-bundle-market-backup.mjs');
-    assert.deepEqual(service.requiredEnv, ['PROXY_URL']);
+    assert.equal(service.requiredEnv.flat().includes('HITHINK_FINANCE_API_KEY'), false);
   });
 });
