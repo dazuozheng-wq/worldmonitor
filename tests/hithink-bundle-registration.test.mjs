@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+
 const bundle = readFileSync(new URL('../scripts/seed-bundle-market-backup.mjs', import.meta.url), 'utf8');
 const registry = JSON.parse(
   readFileSync(new URL('../scripts/railway-services.json', import.meta.url), 'utf8'),
