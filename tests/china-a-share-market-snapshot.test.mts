@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { validateChinaAshareDailySnapshot } from '../src/services/china-a-share-ice-point-signal.ts';
 import {
   aggregateHithinkAshareSnapshotPages,
   HITHINK_MAX_PAGE_SNAPSHOT_SKEW_MS,
   type HithinkAshareQuote,
   type HithinkAshareSnapshotPage,
 } from '../src/services/china-a-share-market-snapshot.ts';
-import { validateChinaAshareDailySnapshot } from '../src/services/china-a-share-ice-point-signal.ts';
 
 function page(
   offset: number,
