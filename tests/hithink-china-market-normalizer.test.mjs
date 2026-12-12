@@ -213,6 +213,22 @@ describe('Hithink China A-share market normalizer', () => {
     assert.equal(snapshot.capitalFlow.available, false);
   });
 
+  it('does not infer the market date from catalog or hot-list timestamps when statistics are unavailable', () => {
+    const results = baseResults();
+    results.limitUpStatistics = {
+      ok: false,
+      errorCode: 2003,
+      errorMessage: 'permission denied',
+    };
+
+    const snapshot = buildHithinkChinaMarketSnapshot({
+      fetchedAt: '2026-12-11T07:01:00.000Z',
+      endpointResults: results,
+    });
+
+    assert.equal(snapshot.marketDate, '');
+  });
+
   it('does not invent a 883957 code or substitute another index when the catalogue misses it', () => {
     const results = baseResults();
     results.specialIndexCatalog = {
