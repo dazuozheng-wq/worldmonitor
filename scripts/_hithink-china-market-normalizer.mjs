@@ -21,12 +21,14 @@ function timestampIso(value) {
 function shanghaiDateFromTimestamp(value) {
   const iso = timestampIso(value);
   if (!iso) return '';
-  return new Intl.DateTimeFormat('en-CA', {
+  const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Shanghai',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(new Date(iso));
+  }).formatToParts(new Date(iso));
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
 }
 
 function endpointState(id, result) {
@@ -51,7 +53,9 @@ function endpointState(id, result) {
   const totalCount = safeNumber(pagination?.total);
   const totalPages = safeNumber(pagination?.pages);
   const page = safeNumber(pagination?.page) ?? 1;
-  const truncated = totalPages !== null && totalPages > page;
+  const truncated = totalPages !== null
+    ? totalPages > page
+    : pagination?.has_next === true;
 
   return {
     id,
