@@ -1,0 +1,3 @@
+[submodule "integrations/hithink-finance-api"]
+	path = integrations/hithink-finance-api
+	url = https://github.com/Hithink-Tech-Org/Financial-API.git
