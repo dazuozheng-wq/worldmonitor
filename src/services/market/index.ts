@@ -6,7 +6,7 @@
  */
 
 import { getRpcBaseUrl } from '@/services/rpc-client';
-import type { ListMarketQuotesResponse, ListCommodityQuotesResponse, GetPhysicalDivergenceIndexResponse, GetPhysicalPremiumsResponse, GetSectorSummaryResponse, ListCryptoQuotesResponse, ListCryptoSectorsResponse, CryptoSector, ListDefiTokensResponse, ListAiTokensResponse, ListOtherTokensResponse, MarketQuote as ProtoMarketQuote, MarketQuoteUnavailable, CryptoQuote as ProtoCryptoQuote } from '@/generated/client/worldmonitor/market/v1/service_client';
+import type { ListMarketQuotesResponse, ListCommodityQuotesResponse, GetPhysicalDivergenceIndexResponse, GetPhysicalPremiumsResponse, GetChinaAshareSentimentResponse, GetSectorSummaryResponse, ListCryptoQuotesResponse, ListCryptoSectorsResponse, CryptoSector, ListDefiTokensResponse, ListAiTokensResponse, ListOtherTokensResponse, MarketQuote as ProtoMarketQuote, MarketQuoteUnavailable, CryptoQuote as ProtoCryptoQuote } from '@/generated/client/worldmonitor/market/v1/service_client';
 import type { MarketData, CryptoData, TokenData } from '@/types';
 import { createCircuitBreaker } from '@/utils/circuit-breaker';
 import { getHydratedData } from '@/services/bootstrap';
@@ -21,6 +21,7 @@ const MARKET_QUOTES_CACHE_TTL_MS = 5 * 60 * 1000;
 const stockBreaker = createCircuitBreaker<ListMarketQuotesResponse>({ name: 'Market Quotes', cacheTtlMs: MARKET_QUOTES_CACHE_TTL_MS, persistCache: true });
 const commodityBreaker = createCircuitBreaker<ListCommodityQuotesResponse>({ name: 'Commodity Quotes', cacheTtlMs: MARKET_QUOTES_CACHE_TTL_MS, persistCache: true });
 const physicalPremiumBreaker = createCircuitBreaker<GetPhysicalPremiumsResponse>({ name: 'Physical Premiums', cacheTtlMs: 0 });
+const chinaAshareSentimentBreaker = createCircuitBreaker<GetChinaAshareSentimentResponse>({ name: 'China A-share Sentiment', cacheTtlMs: 10 * 60 * 1000, persistCache: true });
 const sectorBreaker = createCircuitBreaker<GetSectorSummaryResponse>({ name: 'Sector Summary v2', cacheTtlMs: MARKET_QUOTES_CACHE_TTL_MS, persistCache: true });
 const cryptoBreaker = createCircuitBreaker<ListCryptoQuotesResponse>({ name: 'Crypto Quotes', persistCache: true });
 const cryptoSectorsBreaker = createCircuitBreaker<ListCryptoSectorsResponse>({ name: 'Crypto Sectors', persistCache: true });
@@ -31,6 +32,34 @@ const otherBreaker = createCircuitBreaker<ListOtherTokensResponse>({ name: 'Othe
 const emptyStockFallback: ListMarketQuotesResponse = { quotes: [], finnhubSkipped: false, skipReason: '', rateLimited: false, unavailableSymbols: [], asOf: '' };
 const emptyCommodityFallback: ListCommodityQuotesResponse = { quotes: [] };
 const emptyPhysicalPremiumFallback: GetPhysicalPremiumsResponse = { premiums: [] };
+const emptyChinaAshareSentimentFallback: GetChinaAshareSentimentResponse = {
+  available: false,
+  partial: false,
+  marketDate: '',
+  updatedAt: '',
+  sourceTimestamp: '',
+  limitUpSampleCount: 0,
+  limitUpReasons: [],
+  limitUpStocks: [],
+  hotStocks: [],
+  abnormalStocks: [],
+  ladderLevels: [],
+  pageBoards: [],
+  exactBoards: [],
+  index883957Available: false,
+  index883957Status: 'not-configured',
+  index883957Code: '',
+  index883957Name: '',
+  availableEndpointCount: 0,
+  partialEndpointCount: 0,
+  totalEndpointCount: 0,
+  endpointStates: [],
+  industryIndexCount: 0,
+  conceptIndexCount: 0,
+  capitalFlowAvailable: false,
+  capitalFlowNote: 'External Hithink API does not expose main-force capital-flow endpoints.',
+  sourceName: 'Hithink Finance API',
+};
 const emptySectorFallback: GetSectorSummaryResponse = { sectors: [] };
 const EMPTY_CRYPTO_FALLBACK: ListCryptoQuotesResponse = {
   quotes: [],
@@ -292,6 +321,13 @@ export async function fetchPhysicalDivergence(signal?: AbortSignal): Promise<Get
   const requestSignal = signal ? combineAbortSignals([signal, timeoutSignal]) : timeoutSignal;
   return client.getPhysicalDivergenceIndex({ metals: [] }, { signal: requestSignal });
 }
+
+export async function fetchChinaAshareSentiment(): Promise<GetChinaAshareSentimentResponse> {
+  return chinaAshareSentimentBreaker.execute(async () => {
+    return client.getChinaAshareSentiment({});
+  }, emptyChinaAshareSentimentFallback);
+}
+
 
 // ========================================================================
 // Sectors -- uses getSectorSummary (reads market:sectors:v2)
