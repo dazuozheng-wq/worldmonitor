@@ -13,6 +13,7 @@ import {
 import {
   buildHithinkChinaMarketSnapshot,
   resolveHithink883957IndexCode,
+  shanghaiTradeDateToEpochMs,
 } from './_hithink-china-market-normalizer.mjs';
 
 loadEnvFile(import.meta.url);
@@ -80,9 +81,13 @@ const ENDPOINTS = [
   },
 ];
 
-async function requestEndpoint(endpoint) {
+async function requestEndpoint(endpoint, extraParams = {}) {
   const response = await withRetry(
-    () => fetchHithinkApi(endpoint.path, endpoint.params, { timeoutMs: API_TIMEOUT_MS }),
+    () => fetchHithinkApi(
+      endpoint.path,
+      { ...endpoint.params, ...extraParams },
+      { timeoutMs: API_TIMEOUT_MS },
+    ),
     2,
     600,
   );
@@ -103,15 +108,45 @@ function failedEndpoint(error) {
 }
 
 async function fetchHithinkChinaMarket() {
-  const settled = await allSettledWithConcurrency(
-    ENDPOINTS,
-    4,
-    (endpoint) => requestEndpoint(endpoint),
-  );
   const endpointResults = {};
+  const statisticsEndpoint = ENDPOINTS.find((endpoint) => endpoint.id === 'limitUpStatistics');
+
+  // The pool endpoints default to the server's current natural date, while
+  // limit-up statistics defaults to the latest trading date. Fetch statistics
+  // first and pin all three pools to its explicit trade_date so weekends,
+  // holidays and delayed runs cannot mix different sessions.
+  try {
+    endpointResults.limitUpStatistics = await requestEndpoint(statisticsEndpoint);
+  } catch (error) {
+    endpointResults.limitUpStatistics = failedEndpoint(error);
+  }
+
+  const poolDateMs = endpointResults.limitUpStatistics.ok
+    ? shanghaiTradeDateToEpochMs(endpointResults.limitUpStatistics.data?.trade_date)
+    : null;
+  const poolEndpointIds = new Set(['limitUpPool', 'limitDownPool', 'limitBreakPool']);
+  const remainingEndpoints = ENDPOINTS.filter((endpoint) => endpoint.id !== 'limitUpStatistics');
+  const settled = await allSettledWithConcurrency(
+    remainingEndpoints,
+    4,
+    (endpoint) => {
+      if (poolEndpointIds.has(endpoint.id) && poolDateMs === null) {
+        return Promise.resolve({
+          ok: false,
+          errorCode: null,
+          requestId: '',
+          errorMessage: 'Skipped: limit-up statistics did not provide a valid trade_date; refusing to query a pool against an unverified session.',
+        });
+      }
+      return requestEndpoint(
+        endpoint,
+        poolEndpointIds.has(endpoint.id) ? { date_ms: poolDateMs } : {},
+      );
+    },
+  );
 
   settled.forEach((result, index) => {
-    const endpoint = ENDPOINTS[index];
+    const endpoint = remainingEndpoints[index];
     endpointResults[endpoint.id] = result.status === 'fulfilled'
       ? result.value
       : failedEndpoint(result.reason);
