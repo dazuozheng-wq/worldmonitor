@@ -16,6 +16,10 @@ describe('global market benchmark catalogue', () => {
     assert.ok(symbols.includes('000001.SS'), 'mainland China benchmark remains explicit');
     assert.ok(symbols.includes('^GSPTSE'), 'Americas ex-US coverage is represented');
     assert.ok(symbols.includes('^FTSE'), 'Europe coverage is represented');
+    assert.ok(symbols.includes('^STI'), 'Southeast Asia coverage is represented');
+    assert.ok(symbols.includes('^SSMI'), 'additional European coverage is represented');
+    assert.ok(symbols.includes('^MERV'), 'South America coverage is represented');
+    assert.equal(symbols.length, 25, 'the selected global benchmark set should contain 25 instruments');
   });
 
   it('keeps every configured region group represented in the overview', () => {
